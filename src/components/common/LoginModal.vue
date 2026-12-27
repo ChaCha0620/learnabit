@@ -98,7 +98,9 @@ const fields = computed(() => [
   { key: 'email', label: 'Email', type: isRegister.value ? 'email' : 'text', autocomplete: 'username', placeholder: 'name@example.com', max: EMAIL_MAX },
   !isForgot.value && {
     key: 'password', label: '密碼', type: showPassword.value ? 'text' : 'password', max: PASSWORD_MAX,
-    autocomplete: isRegister.value ? 'new-password' : 'current-password', placeholder: isRegister.value ? `至少 ${PASSWORD_MIN} 個字元` : '請輸入密碼'
+    autocomplete: isRegister.value ? 'new-password' : 'current-password', placeholder: isRegister.value ? `至少 ${PASSWORD_MIN} 個字元` : '請輸入密碼',
+    /* 還沒開寄信功能：註冊時就先說，不要等忘了才發現 */
+    hint: isRegister.value && features.accounts && !features.mail && '請記好，忘了無法重設'
   }
 ].filter(Boolean))
 /* 一開始游標停在第一個還沒填的欄位：剛換好密碼時 Email 已經填好，直接打密碼 */
@@ -114,9 +116,9 @@ const action = computed(() => (isForgot.value ? '寄出重設連結' : isRegiste
       <h2 id="login-title" class="relative pb-5 text-[26px] leading-[1.3] text-ink">{{ title }}</h2>
       <!-- 貓在白卡片後面：禮貌貓的爪子搭在邊緣上，另外兩隻從邊緣後面探出來 -->
       <div class="pointer-events-none absolute inset-0 -top-10 overflow-hidden" aria-hidden="true">
-        <CatArt v-for="p in ['hide', 'cough']" :key="p === 'cough' ? wrong : p" :pose="p" class="absolute -bottom-3 right-14 w-[128px] transition-[translate,opacity] duration-200" :class="p !== cat && 'translate-y-6 opacity-0'" />
+        <CatArt v-for="p in ['hide', 'cough']" :key="p === 'cough' ? wrong : p" :pose="p" class="absolute -bottom-3 right-14 w-[128px] transition-[translate,opacity] duration-200 max-[359px]:right-12 max-[359px]:w-[92px]" :class="p !== cat && 'translate-y-6 opacity-0'" />
       </div>
-      <CatArt pose="polite" peek class="pointer-events-none absolute -bottom-[9px] right-14 w-[128px] transition-[translate,opacity] duration-200" :class="cat !== 'polite' && 'translate-y-6 opacity-0'" />
+      <CatArt pose="polite" peek class="pointer-events-none absolute -bottom-[9px] right-14 w-[128px] transition-[translate,opacity] duration-200 max-[359px]:-bottom-[6px] max-[359px]:right-12 max-[359px]:w-[92px]" :class="cat !== 'polite' && 'translate-y-6 opacity-0'" />
     </div>
 
     <div class="px-6 pb-6 pt-5 md:px-8 md:pb-8">
@@ -137,10 +139,11 @@ const action = computed(() => (isForgot.value ? '寄出重設連結' : isRegiste
             <div class="flex items-baseline justify-between">
               <label :for="`login-${f.key}`" class="text-[14px] font-semibold text-ink">{{ f.label }}</label>
               <button v-if="features.mail && f.key === 'password' && !isRegister" type="button" class="min-h-6 text-[14px] font-semibold text-brand underline-offset-4 hover:underline" @click="switchMode('forgot')">忘記密碼？</button>
+              <span v-else-if="f.hint" :id="`login-${f.key}-hint`" class="text-[14px] text-mute">{{ f.hint }}</span>
             </div>
             <div class="relative mt-1.5">
               <input :id="`login-${f.key}`" v-model="form[f.key]" :type="f.type" :autocomplete="f.autocomplete" :placeholder="f.placeholder" :maxlength="f.max"
-                :data-autofocus="f.key === startAt ? '' : null" :aria-invalid="Boolean(errors[f.key])" :aria-describedby="errors[f.key] ? `login-${f.key}-error` : null"
+                :data-autofocus="f.key === startAt ? '' : null" :aria-invalid="Boolean(errors[f.key])" :aria-describedby="errors[f.key] ? `login-${f.key}-error` : f.hint ? `login-${f.key}-hint` : null"
                 class="field" :class="[errors[f.key] && 'border-bad!', f.key === 'password' && 'pr-14!']" @input="delete errors[f.key]" @focus="onPassword = f.key === 'password'" @blur="onPassword = false" />
               <button v-if="f.key === 'password'" type="button" :aria-label="showPassword ? '隱藏密碼' : '顯示密碼'" class="icon-btn absolute right-1.5 top-1/2 -mt-5" @click="showPassword = !showPassword"><AppIcon :name="showPassword ? 'eye-slash' : 'eye'" /></button>
             </div>
