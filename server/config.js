@@ -8,6 +8,15 @@ function siteUrl(env) {
   return (env.SITE_URL || (vercel ? `https://${vercel}` : '')).replace(/\/+$/, '')
 }
 
+/* Google 把應用程式密碼顯示成四組字，複製時會帶到空格，留著就登入不了 */
+const GMAIL = 'smtp.gmail.com'
+function mailOf(env) {
+  const host = env.SMTP_HOST || GMAIL
+  const user = env.SMTP_USER.trim()
+  const pass = host === GMAIL ? env.SMTP_PASS.replace(/\s/g, '') : env.SMTP_PASS
+  return { host, port: number(env.SMTP_PORT, 465), user, pass, from: env.MAIL_FROM || `學易點 <${user}>` }
+}
+
 /** 後端設定，全部來自環境變數；每一項的說明在 docs/系統架構.md */
 export function readConfig(env = process.env) {
   const features = featuresOf(env)
@@ -17,10 +26,7 @@ export function readConfig(env = process.env) {
     siteUrl: siteUrl(env),
     /* 只有 Vercel 會覆寫這些標頭，其他地方誰都能偽造 */
     trustProxy: Boolean(env.VERCEL),
-    mail: features.mail && {
-      host: env.SMTP_HOST || 'smtp.gmail.com', port: number(env.SMTP_PORT, 465),
-      user: env.SMTP_USER, pass: env.SMTP_PASS, from: env.MAIL_FROM || `學易點 <${env.SMTP_USER}>`
-    },
+    mail: features.mail && mailOf(env),
     ai: features.ai && {
       apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined,
       model: env.AI_MODEL || 'claude-opus-5-6',

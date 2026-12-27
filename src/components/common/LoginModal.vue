@@ -101,6 +101,8 @@ const fields = computed(() => [
     autocomplete: isRegister.value ? 'new-password' : 'current-password', placeholder: isRegister.value ? `至少 ${PASSWORD_MIN} 個字元` : '請輸入密碼'
   }
 ].filter(Boolean))
+/* 一開始游標停在第一個還沒填的欄位：剛換好密碼時 Email 已經填好，直接打密碼 */
+const startAt = (fields.value.find((f) => !form[f.key]) ?? fields.value[0]).key
 const title = computed(() => (isForgot.value ? '忘記密碼' : isRegister.value ? '註冊新帳號' : '登入 / 註冊'))
 const action = computed(() => (isForgot.value ? '寄出重設連結' : isRegister.value ? '建立帳號' : '登入'))
 </script>
@@ -138,7 +140,7 @@ const action = computed(() => (isForgot.value ? '寄出重設連結' : isRegiste
             </div>
             <div class="relative mt-1.5">
               <input :id="`login-${f.key}`" v-model="form[f.key]" :type="f.type" :autocomplete="f.autocomplete" :placeholder="f.placeholder" :maxlength="f.max"
-                :data-autofocus="f === fields[0] ? '' : null" :aria-invalid="Boolean(errors[f.key])" :aria-describedby="errors[f.key] ? `login-${f.key}-error` : null"
+                :data-autofocus="f.key === startAt ? '' : null" :aria-invalid="Boolean(errors[f.key])" :aria-describedby="errors[f.key] ? `login-${f.key}-error` : null"
                 class="field" :class="[errors[f.key] && 'border-bad!', f.key === 'password' && 'pr-14!']" @input="delete errors[f.key]" @focus="onPassword = f.key === 'password'" @blur="onPassword = false" />
               <button v-if="f.key === 'password'" type="button" :aria-label="showPassword ? '隱藏密碼' : '顯示密碼'" class="icon-btn absolute right-1.5 top-1/2 -mt-5" @click="showPassword = !showPassword"><AppIcon :name="showPassword ? 'eye-slash' : 'eye'" /></button>
             </div>

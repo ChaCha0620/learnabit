@@ -24,6 +24,12 @@ describe('依環境變數決定開哪些功能', () => {
     expect(featuresOf({ DATABASE_URL, ANTHROPIC_API_KEY: 'key' })).toMatchObject({ ai: true })
   })
 
+  it('Gmail 的應用程式密碼整段複製貼上也能用；別家的密碼不動', () => {
+    const read = (more) => readConfig({ DATABASE_URL, VERCEL: '1', SMTP_USER: ' me@example.com\n', SMTP_PASS: 'abcd efgh\u00a0ijkl mnop ', ...more }).mail
+    expect(read()).toMatchObject({ host: 'smtp.gmail.com', port: 465, user: 'me@example.com', pass: 'abcdefghijklmnop', from: '學易點 <me@example.com>' })
+    expect(read({ SMTP_HOST: 'smtp.example.com', SMTP_PASS: 'two words' })).toMatchObject({ host: 'smtp.example.com', pass: 'two words' })
+  })
+
   it('信裡的網址：正式版用正式網域，預覽版用自己的網址，自己填的優先', () => {
     const vercel = { VERCEL: '1', VERCEL_URL: 'xyd-git-dev.vercel.app', VERCEL_PROJECT_PRODUCTION_URL: 'xyd.vercel.app' }
     expect(readConfig({ ...vercel, VERCEL_ENV: 'production' }).siteUrl).toBe('https://xyd.vercel.app')
