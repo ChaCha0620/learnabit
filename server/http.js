@@ -11,7 +11,15 @@ export class Problem extends Error {
 /* NUL 與被切斷的表情符號，Postgres 的 jsonb 都不收 */
 const clean = (_, value) => (typeof value === 'string' ? value.replaceAll('\0', '').toWellFormed() : value)
 
-/** 讀出請求內容並檢查格式；格式不對時，回傳第一個說得出原因的錯誤 */
+/* 檢查格式；不對時，丟出第一個說得出原因的錯誤 */
+function check(value, schema) {
+  const parsed = schema.safeParse(value)
+  if (parsed.success) return parsed.data
+  const [issue] = parsed.error.issues
+  throw new Problem(400, 'bad_request', /[\u4e00-\u9fff]/.test(issue.message) ? issue.message : '送出的內容格式不正確', { field: String(issue.path[0] ?? '') })
+}
+
+/** 讀出請求內容並檢查格式 */
 export async function read(c, schema) {
   let body
   try {
@@ -19,11 +27,11 @@ export async function read(c, schema) {
   } catch {
     throw new Problem(400, 'bad_request', '送出的內容格式不正確')
   }
-  const parsed = schema.safeParse(body)
-  if (parsed.success) return parsed.data
-  const [issue] = parsed.error.issues
-  throw new Problem(400, 'bad_request', /[\u4e00-\u9fff]/.test(issue.message) ? issue.message : '送出的內容格式不正確', { field: String(issue.path[0] ?? '') })
+  return check(body, schema)
 }
+
+/** 讀出網址 ? 後面的條件並檢查格式 */
+export const readQuery = (c, schema) => check(Object.fromEntries(Object.entries(c.req.query()).map(([key, value]) => [key, clean(key, value)])), schema)
 
 /**
  * 會改動資料的請求，只收自己網站送來的 JSON。

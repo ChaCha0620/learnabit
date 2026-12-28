@@ -25,7 +25,7 @@ laptop-duotone lightbulb-duotone lightning-duotone lightning-fill list list-bull
 map-trifold map-trifold-duotone medal medal-duotone megaphone-duotone moon moon-duotone moon-stars-duotone note-pencil-duotone notebook notebook-duotone
 palette-duotone paperclip path pause-fill pen-nib-duotone pencil-ruler-duotone pencil-simple pencil-simple-duotone plant-duotone play play-circle-fill
 play-fill plus printer prohibit puzzle-piece-duotone question rewind-fill robot-duotone rocket-launch-duotone seal-check-duotone seal-check-fill
-shapes-duotone shuffle-duotone sign-out skip-forward-fill sliders-horizontal sparkle-fill speaker-high speaker-x squares-four stack-duotone star star-duotone
+shapes-duotone shield-check-duotone shield-check-fill shuffle-duotone sign-out skip-forward-fill sliders-horizontal sparkle-fill speaker-high speaker-x squares-four stack-duotone star star-duotone
 star-fill sun sun-horizon sun-horizon-duotone swatches-duotone tag tag-duotone target target-duotone thumbs-up thumbs-up-fill ticket trash-simple
 tree-structure-duotone trophy-duotone trophy-fill user user-circle users-three-duotone video-camera-duotone warning-circle-fill warning-duotone
 warning-fill wrench-duotone x x-circle-fill

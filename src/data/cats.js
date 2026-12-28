@@ -26,5 +26,5 @@ export const cats = {
   jam: { name: '點頭貓', meme: 'Cat Jam', at: '還沒有筆記' },
   flat: { name: '躺平貓', meme: '四腳朝天的貓', at: '這週沒有課' },
   box: { name: '紙箱貓', meme: 'If I Fits, I Sits', at: '還沒有課程' },
-  suit: { name: '上班貓', meme: 'Business Cat', at: '背景調查、使用條款' }
+  suit: { name: '上班貓', meme: 'Business Cat', at: '背景調查、使用條款、管理後台' }
 }

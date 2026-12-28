@@ -9,7 +9,8 @@ const groups = [
       { label: '講師', to: { name: 'instructors' } },
       { label: '測驗入口', to: { name: 'home', query: { quiz: 1 } } },
       { label: '依缺口選課', to: { name: 'search', query: { by: 'gap' } } },
-      { label: '完課獎勵', to: { name: 'achievements' } }
+      { label: '完課獎勵', to: { name: 'achievements' } },
+      { label: '示範後台', to: { name: 'demoAdmin' } }
     ]
   },
   {

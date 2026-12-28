@@ -52,9 +52,13 @@ it('已經在用的資料庫更新到新版，原本的資料都在', async () =
   const db = await openLocal()
   await migrate(db, migrations.slice(0, 1))
   await db.query(`insert into users (id, email, name, password) values ('u1', 'ling@example.com', '小凌', 'x')`)
+  await db.query(`insert into users (id, email, name, password, created_at) values ('u2', 'gone@example.com', '小天', 'x', '2026-01-02')`)
+  await db.query(`insert into sessions (token_hash, user_id, seen_at, expires_at) values ('a', 'u1', '2026-03-04', now()), ('b', 'u1', '2026-05-06', now())`)
   await db.query(`insert into questions (id, course_id, user_id, text) values ('q1', 1, 'u1', '舊的問題')`)
   await migrate(db)
   await migrate(db)
+  /* 最近上線：有登入紀錄的照紀錄，沒有的先當成註冊那天 */
+  expect(await db.query(`select id, suspended_at, to_char(seen_at, 'YYYY-MM-DD') as seen from users order by id`)).toEqual([{ id: 'u1', suspended_at: null, seen: '2026-05-06' }, { id: 'u2', suspended_at: null, seen: '2026-01-02' }])
   expect(await db.query('select text, deleted_by from questions')).toEqual([{ text: '舊的問題', deleted_by: null }])
   expect(await db.query('select version from schema_version')).toEqual([{ version: migrations.length }])
   await db.close()

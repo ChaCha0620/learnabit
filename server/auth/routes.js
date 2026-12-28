@@ -44,7 +44,7 @@ export function authRoutes({ db, mail, config }) {
     const password = await hashPassword(body.password)
     const [user] = await query(
       `insert into users (id, email, name, password) values ($1, $2, $3, $4)
-       on conflict (email) do nothing returning id, email, name, created_at`, [randomUUID(), body.email, body.name, password])
+       on conflict (email) do nothing returning id, email, name, role, created_at`, [randomUUID(), body.email, body.name, password])
     if (!user) throw new Problem(409, 'email_taken', '這個 Email 註冊過了，請改用登入', { field: 'email' })
     await startSession(c, query, user.id)
     return c.json({ user: accountView(user) }, 201)
@@ -58,9 +58,11 @@ export function authRoutes({ db, mail, config }) {
     await enforce(query, 'login', pair, 8, 15 * MINUTE)
     /* 換很多個 IP 來猜同一個帳號時，也有上限 */
     await enforce(query, 'login-email', body.email, 300, HOUR)
-    const [user] = await query('select id, email, name, password, created_at from users where email = $1', [body.email])
+    const [user] = await query('select id, email, name, role, password, suspended_at, created_at from users where email = $1', [body.email])
     if (!(await verifyPassword(body.password, user?.password))) throw new Problem(401, 'bad_login', 'Email 或密碼不正確', { field: 'password' })
     await forgive(query, 'login', pair)
+    /* 密碼對了才說，別人才不會用 Email 就查到誰被停權 */
+    if (user.suspended_at) throw new Problem(403, 'suspended', '這個帳號被停權了，目前不能登入。覺得是誤會的話，「使用條款」裡有聯絡方式')
     if (isOutdated(user.password)) await query('update users set password = $2 where id = $1', [user.id, await hashPassword(body.password)])
     await startSession(c, query, user.id)
     return c.json({ user: accountView(user) })
@@ -80,7 +82,7 @@ export function authRoutes({ db, mail, config }) {
 
   app.patch('/me', member, async (c) => {
     const body = await read(c, z.object({ name }))
-    const [user] = await query('update users set name = $2 where id = $1 returning id, email, name, created_at', [c.get('user').id, body.name])
+    const [user] = await query('update users set name = $2 where id = $1 returning id, email, name, role, created_at', [c.get('user').id, body.name])
     return c.json({ user: accountView(user) })
   })
 
@@ -122,7 +124,7 @@ export function authRoutes({ db, mail, config }) {
     const ip = ipOf(c)
     await enforce(query, 'forgot-ip', ip, 10, HOUR)
     background(c, (async () => {
-      const [user] = await query('select id, email from users where email = $1', [body.email])
+      const [user] = await query('select id, email from users where email = $1 and suspended_at is null', [body.email])
       if (!user || !(await hit(query, 'forgot', user.id, 3, HOUR)).ok) return
       if (!(await hit(query, 'mail', 'all', MAILS_A_DAY, DAY)).ok) return console.warn(`今天已經寄出 ${MAILS_A_DAY} 封信，先不再寄`)
       const token = randomBytes(32).toString('base64url')

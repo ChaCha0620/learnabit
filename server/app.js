@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import { adminRoutes } from './admin.js'
 import { aiRoutes, clearOldTexts } from './ai/routes.js'
 import { authRoutes, clearExpired } from './auth/routes.js'
 import { background } from './background.js'
@@ -66,6 +67,8 @@ export function createApp({ config, db, mail = null, ai = null }) {
   app.route('/sync', syncRoutes({ db }))
   app.use('/community/*', small)
   app.route('/community', communityRoutes({ db }))
+  app.use('/admin/*', small)
+  app.route('/admin', adminRoutes({ db }))
   app.use('/ai/*', small)
   app.route('/ai', aiRoutes({ db, ai, config }))
 

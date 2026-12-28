@@ -8,7 +8,8 @@ import { useToast } from './useToast.js'
 export function useBusy() {
   const { toast } = useToast()
   const busy = ref(false)
-  const explain = (error) => toast(error.message, { type: 'error', duration: 5000 })
+  /* 登入過期時同步也會提醒，並附上「登入」；放在同一組，畫面上只留那一則 */
+  const explain = (error) => toast(error.message, { type: 'error', duration: 5000, group: error.code === 'signed_out' ? 'account' : '' })
 
   async function run(work, onError = explain) {
     if (busy.value) return false

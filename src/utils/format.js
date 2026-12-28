@@ -23,6 +23,9 @@ export function timeAgo(value, now = Date.now()) {
   return formatDate(value)
 }
 
+/** 最近上線：後端一小時才記一次，所以不說「剛剛」 */
+export const lastSeen = (value, now = Date.now()) => (now - Date.parse(value) < 3_600_000 ? '1 小時內' : timeAgo(value, now))
+
 export function downloadFile(name, content, type = 'text/plain;charset=utf-8') {
   const url = URL.createObjectURL(new Blob([content], { type }))
   const a = Object.assign(document.createElement('a'), { href: url, download: name })

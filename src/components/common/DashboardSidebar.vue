@@ -1,7 +1,8 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed } from 'vue'
+import SideNav from './SideNav.vue'
 import UserAvatar from './UserAvatar.vue'
+import AdminTag from '../admin/AdminTag.vue'
 import { useAuth } from '../../composables/useAuth.js'
 import { useLogout } from '../../composables/useLogout.js'
 import { dashboardNav } from '../../data/dashboardNav.js'
@@ -9,8 +10,7 @@ import { useLearningStore } from '../../stores/learning.js'
 import { WEEKDAYS } from '../../utils/coursePlan.js'
 import { addDays, mondayOf, studyDay, toDateKey } from '../../utils/week.js'
 
-const route = useRoute()
-const { userName } = useAuth()
+const { userName, isAdmin } = useAuth()
 const { leaving, logout } = useLogout({ pause: 600 })
 const learning = useLearningStore()
 
@@ -19,13 +19,6 @@ const week = computed(() => WEEKDAYS.map((name, i) => {
   const key = toDateKey(addDays(mondayOf(today), i))
   return { name, done: Boolean(learning.dailyCounts[key]), today: key === toDateKey(today) }
 }))
-
-/* 窄螢幕是橫向捲動的選單，讓目前這一項保持在看得到的位置 */
-const nav = ref(null)
-watch(() => route.name, async () => {
-  await nextTick()
-  nav.value?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
-}, { immediate: true })
 </script>
 
 <template>
@@ -35,7 +28,7 @@ watch(() => route.name, async () => {
       <div class="flex items-center gap-3">
         <UserAvatar :size="46" />
         <div class="min-w-0">
-          <p class="text-[13px] text-body">Hi,</p>
+          <p class="flex items-center gap-2 text-[13px] text-body">Hi,<router-link v-if="isAdmin" :to="{ name: 'admin' }" title="前往管理後台"><AdminTag /></router-link></p>
           <p class="truncate font-display text-[19px] leading-[1.3] text-ink">{{ userName }}</p>
         </div>
       </div>
@@ -49,14 +42,7 @@ watch(() => route.name, async () => {
       <p v-if="learning.currentStreak" class="mt-3 flex items-center gap-1.5 text-[14px] font-semibold text-ink"><AppIcon name="fire-fill" class="text-[18px] text-coral" />連續學習 {{ learning.currentStreak }} 天</p>
     </div>
 
-    <nav ref="nav" aria-label="學習中心" class="flex gap-2 overflow-x-auto [scrollbar-width:none] max-lg:-mx-4 max-lg:px-4 max-lg:pb-2 md:max-lg:-mx-6 md:max-lg:px-6 lg:mt-3 lg:flex-col lg:gap-1">
-      <router-link v-for="item in dashboardNav" :key="item.route" :to="{ name: item.route }" :aria-current="route.name === item.route ? 'page' : undefined"
-        class="flex min-h-11 shrink-0 items-center gap-3 rounded-full px-4 font-display text-[15px] transition-colors duration-150 max-lg:gap-2 max-lg:shadow-sm lg:min-h-12 lg:rounded-[16px]"
-        :class="route.name === item.route ? 'bg-ink text-white lg:bg-page lg:text-ink' : 'bg-white text-body hover:text-ink lg:hover:bg-page'">
-        <AppIcon :name="item.icon" class="text-[22px] max-lg:text-[18px]" :class="route.name === item.route && 'lg:text-brand'" />{{ item.label }}
-        <span v-if="route.name === item.route" class="ml-auto size-2 rounded-full bg-brand max-lg:hidden"></span>
-      </router-link>
-    </nav>
+    <SideNav label="學習中心" :items="dashboardNav" />
 
     <button type="button" :disabled="leaving" class="mt-3 flex min-h-12 w-full items-center gap-3 border-t-2 border-dotted border-line px-4 pt-3 text-[15px] text-body transition-colors hover:text-bad disabled:pointer-events-none max-lg:hidden" @click="logout">
       <AppIcon :name="leaving ? 'circle-notch' : 'sign-out'" class="text-[20px]" :class="leaving && 'animate-spin text-bad'" />{{ leaving ? '登出中...' : '登出' }}

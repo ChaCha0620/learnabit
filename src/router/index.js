@@ -11,6 +11,16 @@ import { installTrail } from '../utils/trail.js'
 
 const requiresAuth = true
 
+/* 管理後台與示範後台是同樣的三頁，只差資料從哪裡來 */
+const adminRoute = (path, name, title, demo) => ({
+  path, component: () => import('../pages/Admin.vue'), props: { demo }, meta: { requiresAuth: !demo },
+  children: [
+    { path: '', name, component: () => import('../pages/admin/Overview.vue'), meta: { title } },
+    { path: 'posts', name: `${name}Posts`, component: () => import('../pages/admin/Posts.vue'), meta: { title: `${title}：留言管理` } },
+    { path: 'members', name: `${name}Members`, component: () => import('../pages/admin/Members.vue'), meta: { title: `${title}：會員管理` } }
+  ]
+})
+
 const routes = [
   { path: '/', name: 'home', component: Home },
   { path: '/search', name: 'search', component: () => import('../pages/SearchCourses.vue'), meta: { title: '探索課程' } },
@@ -36,6 +46,8 @@ const routes = [
       { path: 'settings', name: 'settings', component: () => import('../pages/dashboard/Settings.vue'), meta: { title: '帳號設定' } }
     ]
   },
+  ...(features.accounts ? [adminRoute('/admin', 'admin', '管理後台', false)] : []),
+  adminRoute('/demo-admin', 'demoAdmin', '示範後台', true),
   ...(features.mail ? [{ path: '/reset', name: 'reset', component: () => import('../pages/ResetPassword.vue'), meta: { title: '設定新密碼' } }] : []),
   { path: '/info/:slug', name: 'info', component: () => import('../pages/Info.vue'), meta: { title: '說明' } },
   { path: '/:path(.*)*', name: 'notFound', component: () => import('../pages/NotFound.vue'), meta: { title: '找不到頁面' } }

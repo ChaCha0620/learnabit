@@ -105,5 +105,11 @@ export const migrations = [
   ],
 
   /* 是誰刪的：管理員刪掉的內容，作者不能自己復原 */
-  ['questions', 'replies', 'reviews'].map((table) => `alter table ${table} add column deleted_by text`)
+  ['questions', 'replies', 'reviews'].map((table) => `alter table ${table} add column deleted_by text`),
+
+  /* 給管理後台：停權的時間（null 是正常），以及最近一次上線。登出後 sessions 就沒有了，所以記在帳號上 */
+  [
+    'alter table users add column suspended_at timestamptz, add column seen_at timestamptz not null default now()',
+    'update users u set seen_at = coalesce((select max(s.seen_at) from sessions s where s.user_id = u.id), u.created_at)'
+  ]
 ]

@@ -44,8 +44,10 @@ export const useCloudCommunity = defineStore('community-cloud', () => {
     await load(courseId, { again: true })
   }
 
+  const restore = (kind, courseId, id) => change(courseId, `/${kind}/${id}/restore`, 'POST')
+
   return {
-    courses, trouble, load,
+    courses, trouble, load, restore,
     questionsFor: computed(() => (courseId) => {
       const { questions, replies, votes } = courses.value[courseId] || NOTHING
       return withSeeds(courseId, questions, {
@@ -75,7 +77,7 @@ export const useCloudCommunity = defineStore('community-cloud', () => {
     },
     async remove(kind, courseId, id) {
       await change(courseId, `/${kind}/${id}`, 'DELETE')
-      return () => change(courseId, `/${kind}/${id}/restore`, 'POST')
+      return () => restore(kind, courseId, id)
     },
     async saveReview(courseId, stars, text) {
       await shareProgress()

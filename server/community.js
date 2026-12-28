@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { getSeedQuestions } from '../src/data/courseExtras.js'
 import { getCourse } from '../src/data/courses.js'
 import { getLessons } from '../src/data/curriculum.js'
+import { UNDO_MINUTES } from '../src/utils/adminRules.js'
 import { MIN_REVIEW_PROGRESS, POST_MAX, REVIEW_MAX } from '../src/utils/communityRules.js'
 import { currentUser, requireUser } from './auth/sessions.js'
 import { Problem, read } from './http.js'
@@ -18,10 +19,12 @@ const reviewBody = z.object({
   text: z.string().transform((text) => text.trim()).refine((text) => text.length <= REVIEW_MAX, `最多 ${REVIEW_MAX} 個字`)
 })
 
-/* 刪除後留一小時可以復原，之後才真的清掉 */
-const UNDO = `interval '1 hour'`
+/* 刪除後留一段時間可以復原，之後才真的清掉 */
+const UNDO = `interval '${UNDO_MINUTES} minutes'`
+/** 還能復原的條件：自己刪的自己復原；管理員刪了別人的，每位管理員都能復原。me 與 admin 是查詢參數的位置 */
+export const restorable = (table, me, admin) => `${table}.deleted_at > now() - ${UNDO} and (${table}.deleted_by = ${me} or (${admin} and ${table}.deleted_by <> ${table}.user_id))`
 
-/** 討論區與評價：所有人看到同一份。內建的示範問答在 courseExtras.js，這裡只存使用者寫的 */
+/** 討論區與評價：所有人看到同一份。內建的示範問答在 courseExtras.js，這裡只存使用者寫的；停權的人寫的先不顯示 */
 export function communityRoutes({ db }) {
   const app = new Hono()
   const { query } = db
@@ -37,11 +40,13 @@ export function communityRoutes({ db }) {
 
   /** 某個問題屬於哪一門課；示範問題也算 */
   async function questionIn(id) {
-    const [own] = await query('select course_id from questions where id = $1 and deleted_at is null', [id])
+    const [own] = await query(
+      `select q.course_id from questions q join users u on u.id = q.user_id
+       where q.id = $1 and q.deleted_at is null and u.suspended_at is null`, [id])
     if (own) return own.course_id
     const courseId = Number(id.match(/^s(\d+)-/)?.[1])
     if (getCourse(courseId) && getSeedQuestions(courseId).some((q) => q.id === id)) return courseId
-    throw new Problem(404, 'not_found', '這個問題已經被刪除了')
+    throw new Problem(404, 'not_found', '這個問題已經不在了')
   }
 
   app.get('/courses/:id', async (c) => {
@@ -53,14 +58,15 @@ export function communityRoutes({ db }) {
 
     const [questions, replies, votes, reviews] = await Promise.all([
       query(`select q.id, q.user_id, q.lesson_no, q.text, q.created_at, u.name as author from questions q join users u on u.id = q.user_id
-             where q.course_id = $1 and q.deleted_at is null order by q.created_at desc limit 500`, [course.id]),
+             where q.course_id = $1 and q.deleted_at is null and u.suspended_at is null order by q.created_at desc limit 500`, [course.id]),
       query(`select r.id, r.user_id, r.question_id, r.text, r.created_at, u.name as author from replies r join users u on u.id = r.user_id
-             where r.course_id = $1 and r.deleted_at is null
-               and not exists (select 1 from questions q where q.id = r.question_id and q.deleted_at is not null)
+             where r.course_id = $1 and r.deleted_at is null and u.suspended_at is null
+               and not exists (select 1 from questions q join users a on a.id = q.user_id
+                               where q.id = r.question_id and (q.deleted_at is not null or a.suspended_at is not null))
              order by r.created_at limit 2000`, [course.id]),
       query('select question_id, count(*)::int as total, bool_or(user_id = $2) as voted from votes where course_id = $1 group by question_id', [course.id, me]),
       query(`select v.id, v.user_id, v.stars, v.text, v.created_at, u.name as author from reviews v join users u on u.id = v.user_id
-             where v.course_id = $1 and v.deleted_at is null order by v.created_at desc limit 200`, [course.id])
+             where v.course_id = $1 and v.deleted_at is null and u.suspended_at is null order by v.created_at desc limit 200`, [course.id])
     ])
     return c.json({
       questions: questions.map((q) => ({ ...post(q), lessonNo: q.lesson_no })),
@@ -110,7 +116,7 @@ export function communityRoutes({ db }) {
       return c.json({ ok: true })
     }
     app.delete(`/${table}/:item`, member, change('deleted_at = now(), deleted_by = $2', 'deleted_at is null'))
-    app.post(`/${table}/:item/restore`, member, change('deleted_at = null, deleted_by = null', `deleted_at > now() - ${UNDO} and (deleted_by = $2 or $3)`))
+    app.post(`/${table}/:item/restore`, member, change('deleted_at = null, deleted_by = null', restorable(table, '$2', '$3')))
   }
 
   app.put('/courses/:id/review', member, async (c) => {

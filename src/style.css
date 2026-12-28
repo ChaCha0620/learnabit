@@ -110,6 +110,11 @@ html {
     text-wrap: balance;
   }
 
+  /* 標題字體只收了網站用到的字，使用者取的名字常會缺字；用內文字體補上時也要一樣粗 */
+  .font-display {
+    font-weight: 700;
+  }
+
   button:not(:disabled) {
     cursor: pointer;
   }
@@ -153,8 +158,12 @@ html:has(.quiz-steps) {
   scroll-padding-bottom: 104px;
 }
 
-/* 手機的提示放在底部，靠近拇指，也不蓋住頁首下方的返回鈕與分頁；開著視窗時留在上面，不擋視窗底部的按鈕 */
+/* 手機的提示放在底部，靠近拇指，也不蓋住頁首下方的返回鈕與分頁；開著視窗時貼在最上面，不擋視窗的標題和按鈕 */
 @media (max-width: 639px) {
+  .toast-host {
+    top: 16px;
+  }
+
   html:not(.has-dialog) .toast-host {
     --from: 28px;
     top: auto;

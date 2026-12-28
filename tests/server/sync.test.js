@@ -21,7 +21,7 @@ async function twoDevices() {
 describe('同步', () => {
   it('一台寫、另一台收得到，而且只收有更新的', async () => {
     const { laptop, phone } = await twoDevices()
-    expect((await laptop(0, ['cart.ids', 0, [5, 7]], ['profile.weeklyGoal', 0, 8])).body).toEqual({ rev: 2, saved: { 'cart.ids': 1, 'profile.weeklyGoal': 2 }, records: [], user: { id: expect.any(String), email: `sync${people}@example.com`, name: '小林', createdAt: expect.any(String) } })
+    expect((await laptop(0, ['cart.ids', 0, [5, 7]], ['profile.weeklyGoal', 0, 8])).body).toEqual({ rev: 2, saved: { 'cart.ids': 1, 'profile.weeklyGoal': 2 }, records: [], user: { id: expect.any(String), email: `sync${people}@example.com`, name: '小林', createdAt: expect.any(String), admin: false } })
     const first = (await phone(0)).body
     expect(first.rev).toBe(2)
     expect(first.records.map((r) => [r.key, r.data, r.rev])).toEqual([['cart.ids', [5, 7], 1], ['profile.weeklyGoal', 8, 2]])

@@ -28,7 +28,7 @@ const refuse = (problem) => { if (problem) throw new Error(problem) }
 export const useAuthStore = defineStore('auth', {
   persist: true,
   migrate: (saved) => ({ ...saved, userId: saved.userId ?? (saved.isLoggedIn ? DEMO_ID : GUEST_ID) }),
-  /* cloud：登入的雲端帳號 { id, email, name, createdAt } */
+  /* cloud：登入的雲端帳號 { id, email, name, createdAt, admin } */
   state: () => ({ userId: GUEST_ID, accounts: [], demoName: demoAccount.name, cloud: null }),
   getters: {
     account: (state) => {
@@ -38,6 +38,8 @@ export const useAuthStore = defineStore('auth', {
     },
     isLoggedIn() { return Boolean(this.account) },
     isDemo: (state) => state.userId === DEMO_ID,
+    /** 只決定要不要顯示入口；能不能用由後端逐次確認 */
+    isAdmin() { return Boolean(this.account?.admin) },
     /** 紀錄會同步到雲端的帳號 id，其他情況是空字串 */
     cloudId() { return features.accounts && this.isLoggedIn && !this.isDemo ? this.userId : '' },
     userName() { return this.account?.name || '' },

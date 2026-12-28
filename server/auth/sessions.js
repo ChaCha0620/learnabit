@@ -16,6 +16,7 @@ export async function startSession(c, query, userId) {
   if (old) await query('delete from sessions where token_hash = $1', [sha256(old)])
   const token = randomBytes(32).toString('base64url')
   await query(`insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + make_interval(days => $3))`, [sha256(token), userId, DAYS])
+  await query('update users set seen_at = now() where id = $1', [userId])
   remember(c, token)
 }
 
@@ -27,8 +28,8 @@ export async function endSession(c, query) {
 
 export const forget = (c) => deleteCookie(c, cookieName(c), cookieOptions(c))
 
-/** 傳給前端的帳號資料 */
-export const accountView = (row) => ({ id: row.id, email: row.email, name: row.name, createdAt: row.created_at })
+/** 傳給前端的帳號資料。admin 只用來決定要不要顯示後台的入口，能不能用由伺服器每次重新判斷 */
+export const accountView = (row) => ({ id: row.id, email: row.email, name: row.name, createdAt: row.created_at, admin: row.role === 'admin' })
 
 /** 登出其他裝置；回傳登出了幾個 */
 export async function endOtherSessions(c, query, userId) {
@@ -42,15 +43,16 @@ export async function countOtherSessions(c, query, userId) {
   return row.others
 }
 
-/** 目前登入的人，沒有登入是 null。每天第一次使用時延長期限，常來的人不會被登出 */
+/** 目前登入的人，沒有登入或被停權是 null。每天第一次使用時延長期限，常來的人不會被登出 */
 export async function currentUser(c, query) {
   const token = getCookie(c, cookieName(c))
   if (!token) return null
   const hash = sha256(token)
   const [row] = await query(
-    `select u.id, u.email, u.name, u.role, u.created_at, s.seen_at < now() - interval '1 day' as stale
-     from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now()`, [hash])
+    `select u.id, u.email, u.name, u.role, u.created_at, s.seen_at < now() - interval '1 day' as stale, u.seen_at < now() - interval '1 hour' as away
+     from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now() and u.suspended_at is null`, [hash])
   if (!row) return null
+  if (row.away) await query('update users set seen_at = now() where id = $1', [row.id]) // 後台的「最近上線」，一小時記一次就夠
   if (row.stale) {
     await query('update sessions set seen_at = now(), expires_at = now() + make_interval(days => $2) where token_hash = $1', [hash, DAYS])
     remember(c, token)
@@ -63,5 +65,11 @@ export const requireUser = (db) => async (c, next) => {
   const user = await currentUser(c, db.query)
   if (!user) throw new Problem(401, 'signed_out', '登入已經過期，請重新登入')
   c.set('user', user)
+  await next()
+}
+
+/** 只有管理員能用的路由，接在 requireUser 後面 */
+export const requireAdmin = async (c, next) => {
+  if (c.get('user').role !== 'admin') throw new Problem(403, 'not_admin', '只有管理員可以使用')
   await next()
 }
