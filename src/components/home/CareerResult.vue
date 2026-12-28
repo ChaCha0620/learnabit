@@ -22,6 +22,8 @@ import { calculateTotals, nextTier, tierOf } from '../../utils/pricing.js'
 
 const props = defineProps({
   career: { type: Object, required: true },
+  /* 選方向時決定的：要不要請 AI 寫分析 */
+  withAi: { type: Boolean, required: true },
   /* 測驗的作答，AI 說明原因時要用 */
   answers: { type: Object, required: true }
 })
@@ -46,7 +48,7 @@ function suggest() {
 watch([() => props.career.key, level], suggest, { immediate: true })
 
 /* 分數和路徑由規則決定；AI 把答案連起來說明原因，並寫下每一步的學習目標。沒開 AI 或沒寫成時就用規則的文字 */
-const ai = useAiText('career', () => careerPayload({ answers: props.answers, key: props.career.key, level: level.value, hours: hours.value, courses: suggested.value }), { auto: true })
+const ai = useAiText('career', () => careerPayload({ answers: props.answers, key: props.career.key, level: level.value, hours: hours.value, courses: suggested.value }), { auto: true, wanted: props.withAi })
 const words = computed(() => ai.text ?? props.career.personality)
 const goalOf = (course) => ai.text?.steps.find((s) => s.id === course.id)?.goal ?? `學完能${course.outcomes[0]}`
 

@@ -9,6 +9,6 @@ export function featuresOf(env) {
     /* 信裡的連結要指向自己的網站：Vercel 會提供網址，其他地方要設定 SITE_URL */
     mail: accounts && Boolean(env.SMTP_USER && env.SMTP_PASS && (env.SITE_URL || env.VERCEL)),
     /* 次數上限與快取都記在資料庫，所以有資料庫才開 */
-    ai: accounts && Boolean(env.ANTHROPIC_API_KEY)
+    ai: accounts && Boolean(env.GEMINI_API_KEY)
   }
 }

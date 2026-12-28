@@ -14,9 +14,9 @@ async function textOf(on, pages = ['terms', 'privacy']) {
 it('條款與隱私說明只寫有開的功能', async () => {
   const basic = await textOf()
   expect(basic).toContain('忘記時目前還不能自己重設')
-  expect(basic).not.toMatch(/Gmail|Claude/)
+  expect(basic).not.toMatch(/Gmail|Gemini/)
   const all = await textOf({ mail: true, ai: true })
-  expect(all).toMatch(/重設連結經由 Google 的 Gmail 寄出.*Claude/)
+  expect(all).toMatch(/重設連結經由 Google 的 Gmail 寄出.*Gemini/)
   expect(all).not.toContain('還不能自己重設')
   expect(await textOf({ accounts: false })).toContain('你的資料只存在這個瀏覽器')
 })

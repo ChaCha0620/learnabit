@@ -56,7 +56,7 @@ npm install
 npm run dev
 ```
 
-後端會跟著一起跑，不用註冊任何服務，資料庫就在專案的 `.data/`。重設密碼的連結會印在終端機。想在本機試 AI，把 `.env.example` 複製成 `.env`，填上 `ANTHROPIC_API_KEY`。
+後端會跟著一起跑，不用註冊任何服務，資料庫就在專案的 `.data/`。重設密碼的連結會印在終端機。想在本機試 AI，把 `.env.example` 複製成 `.env`，填上 `GEMINI_API_KEY`（在 [Google AI Studio](https://aistudio.google.com/apikey) 免費建立）。
 
 示範帳號為 `uiux`，密碼 `03`，也可以自行註冊。要回到初始狀態，在「帳號設定」重設示範資料即可。
 
@@ -79,7 +79,7 @@ npm run dev
 ## 技術
 
 - 前端：Vue 3（Composition API）、Vue Router、Pinia、Tailwind CSS 4、Vite
-- 後端：Hono、Postgres、Zod，AI 用 Claude API
+- 後端：Hono、Postgres、Zod，AI 用 Gemini API
 - 測試：Vitest，後端測試用內嵌的 Postgres（PGlite）
 
 幾個做法：

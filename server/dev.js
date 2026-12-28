@@ -5,11 +5,11 @@
 import { mkdir } from 'node:fs/promises'
 import { getRequestListener } from '@hono/node-server'
 
-export const DEV_FEATURES = (env) => ({ accounts: true, mail: true, ai: Boolean(env.ANTHROPIC_API_KEY) })
+export const DEV_FEATURES = (env) => ({ accounts: true, mail: true, ai: Boolean(env.GEMINI_API_KEY) })
 
 export async function openDev(env) {
   const [{ createApp }, { createWriter }, { readConfig }, { openLocal }, { consoleMailer }] = await Promise.all([
-    import('./app.js'), import('./ai/claude.js'), import('./config.js'), import('./db/local.js'), import('./mail.js')
+    import('./app.js'), import('./ai/gemini.js'), import('./config.js'), import('./db/local.js'), import('./mail.js')
   ])
   /* 資料庫的網址只用來打開功能，開發時連的是本機的資料夾 */
   const config = readConfig({ ...env, DATABASE_URL: 'local' })

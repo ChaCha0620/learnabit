@@ -28,9 +28,10 @@ export function readConfig(env = process.env) {
     trustProxy: Boolean(env.VERCEL),
     mail: features.mail && mailOf(env),
     ai: features.ai && {
-      apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined,
-      model: env.AI_MODEL || 'claude-opus-5-6',
-      /* 全站一天最多呼叫幾次，費用才有上限；寫過的內容會存起來，不會再算一次 */
+      apiKey: env.GEMINI_API_KEY.trim(), baseURL: env.GOOGLE_GEMINI_BASE_URL || undefined,
+      /* 照順序用，前面的額度用完就換下一個；這兩個都在免費版裡，額度分開算 */
+      models: (env.AI_MODEL || 'gemini-helium,gemini-3.5-flash-lite').split(',').map((name) => name.trim()).filter(Boolean),
+      /* 全站一天最多請 AI 寫幾次，額度才不會被少數人用光；寫過的內容會存起來，不會再算一次 */
       dailyLimit: number(env.AI_DAILY_LIMIT, 50)
     }
   }

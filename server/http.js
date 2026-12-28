@@ -64,4 +64,7 @@ export function clientIp(c, trustProxy) {
   return networkOf((forwarded || c.env?.incoming?.socket?.remoteAddress || 'unknown').trim())
 }
 
+/** 請求來自哪個國家或地區（ISO 3166 的兩碼）。只有 Vercel 會附上，查不到時是空字串 */
+export const countryOf = (c) => c.req.header('x-vercel-ip-country') ?? ''
+
 export const sha256 = (text) => createHash('sha256').update(text).digest('hex')

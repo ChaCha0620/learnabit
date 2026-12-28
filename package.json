@@ -14,7 +14,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.23.0",
     "@hono/node-server": "^2.1.13",
     "@tailwindcss/vite": "^4.2.2",
     "@vercel/functions": "^4.0.5",

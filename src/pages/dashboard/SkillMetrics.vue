@@ -11,7 +11,7 @@ import StudyHeatmap from '../../components/common/StudyHeatmap.vue'
 import SkillBar from '../../components/skill/SkillBar.vue'
 import SkillRadar from '../../components/skill/SkillRadar.vue'
 import SkillRater from '../../components/skill/SkillRater.vue'
-import { useAiText } from '../../composables/useAiText.js'
+import { AI_NOTICE, useAiText } from '../../composables/useAiText.js'
 import { useDiagnosis } from '../../composables/useDiagnosis.js'
 import { useDirection } from '../../composables/useDirection.js'
 import { useFit } from '../../composables/useFit.js'
@@ -161,7 +161,10 @@ onMounted(() => requestAnimationFrame(() => { animated.value = true }))
           <h2 class="text-[24px] text-ink">能力缺口與補強建議</h2>
           <p class="mt-1 text-[15px] text-body">{{ gaps.length ? `「${domain.label}」裡，目前與目標差距最大的技能。` : `「${domain.label}」的能力都達標了，可以換個領域看看。` }}</p>
         </div>
-        <button v-if="ai.on && gaps.length && ai.status === 'idle'" type="button" class="btn btn-light" @click="advise"><AppIcon name="sparkle-fill" />請 AI 寫學習建議</button>
+        <div v-if="ai.on && gaps.length && ai.status === 'idle'" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <button type="button" class="btn btn-light" @click="advise"><AppIcon name="sparkle-fill" />請 AI 寫學習建議</button>
+          <span class="text-[14px] text-mute">{{ AI_NOTICE }}</span>
+        </div>
       </div>
 
       <div v-if="ai.on && gaps.length && ai.status !== 'idle'" ref="said" tabindex="-1" class="mt-4 rounded-[24px] bg-white p-5 shadow-sm outline-none md:p-7">

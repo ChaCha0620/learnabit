@@ -7,14 +7,14 @@ export const realCost = { ...COST }
 Object.assign(COST, { N: 1024, p: 1 })
 
 /** 一個跑在記憶體裡的後端；mails 收集寄出去的信，later 是還沒做完的背景工作 */
-export async function startApp({ ai = null, mail = true, aiLimit = 200 } = {}) {
+export async function startApp({ ai = null, mail = true, aiLimit = 200, trustProxy = false } = {}) {
   const db = await openLocal()
   const mails = []
   const later = []
   const app = createApp({
     db, ai,
     mail: mail ? { sendReset: async (info) => { mails.push(info) } } : null,
-    config: { features: { accounts: true, mail, ai: Boolean(ai) }, siteUrl: 'https://xyd.test', trustProxy: false, ai: ai && { dailyLimit: aiLimit } }
+    config: { features: { accounts: true, mail, ai: Boolean(ai) }, siteUrl: 'https://xyd.test', trustProxy, ai: ai && { dailyLimit: aiLimit } }
   })
   return { app, db, mails, settle: () => Promise.all(later.splice(0)), device: (ip = '10.0.0.1') => createDevice(app, ip, later) }
 }

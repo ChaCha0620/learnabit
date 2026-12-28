@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { createServer } from 'node:http'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createWriter } from '../../server/ai/claude.js'
 import { isTraditional, problemsIn, tidy } from '../../server/ai/check.js'
+import { createWriter } from '../../server/ai/gemini.js'
 import { inputs } from '../../server/ai/input.js'
 import { aiRoutes, clearOldTexts } from '../../server/ai/routes.js'
 import { tasks } from '../../server/ai/tasks.js'
@@ -13,29 +13,32 @@ vi.spyOn(console, 'info').mockImplementation(() => {})
 vi.spyOn(console, 'warn').mockImplementation(() => {})
 vi.spyOn(console, 'error').mockImplementation(() => {})
 
-/* ── 假的 Claude API：照 replies 依序回答，並記下收到的請求 ── */
+/* ── 假的 Gemini API：照 replies 依序回答，並記下收到的請求 ── */
 const calls = []
 let replies = []
-const claude = createServer(async (req, res) => {
+const gemini = createServer(async (req, res) => {
   let body = ''
   for await (const chunk of req) body += chunk
   calls.push({ url: req.url, headers: req.headers, body: JSON.parse(body) })
   const reply = replies.length > 1 ? replies.shift() : replies[0]
-  const { status = 200, stop = 'end_turn', data, text = data === undefined ? '' : JSON.stringify(data) } = reply
-  res.writeHead(status, { 'content-type': 'application/json' })
-  res.end(JSON.stringify(status === 200
-    ? { id: 'msg_1', type: 'message', role: 'assistant', model: 'test', stop_reason: stop, stop_sequence: null, usage: { input_tokens: 900, output_tokens: 300 }, content: text ? [{ type: 'text', text }] : [] }
-    : { type: 'error', error: { type: 'api_error', message: '壞掉了' } }))
+  const { error, state = 'completed', data, text = data === undefined ? '' : JSON.stringify(data) } = reply
+  res.writeHead(error?.[0] ?? 200, { 'content-type': 'application/json' })
+  res.end(JSON.stringify(error ? { error: { code: error[1], message: '壞掉了' } } : {
+    id: 'v1_1', model: 'test', status: state, usage: { total_input_tokens: 900, total_thought_tokens: 80, total_output_tokens: 300 },
+    steps: [{ type: 'thought', signature: 'x', summary: [{ type: 'text', text: '先想一下' }] }, ...(text ? [{ type: 'model_output', content: [{ type: 'text', text }] }] : [])]
+  }))
 })
-await new Promise((resolve) => claude.listen(0, '127.0.0.1', resolve))
-const ai = createWriter({ apiKey: 'test-key', baseURL: `http://127.0.0.1:${claude.address().port}`, model: 'claude-opus-5-6' })
+await new Promise((resolve) => gemini.listen(0, '127.0.0.1', resolve))
+const ai = createWriter({ apiKey: 'test-key', baseURL: `http://127.0.0.1:${gemini.address().port}`, models: ['gemini-helium', 'gemini-3.5-flash-lite'] })
+const asked = () => calls.map((c) => c.body.model)
+const QUOTA = { error: [429, 'quota_exceeded'] }, BUSY = { error: [503, 'service_unavailable'] }
 
 let server
 beforeAll(async () => {
   server = await startApp({ ai, aiLimit: 15 })
   await server.device().get('/health') // 第一個請求會把資料表建好
 })
-afterAll(() => { claude.close(); return server.db.close() })
+afterAll(() => { gemini.close(); return server.db.close() })
 beforeEach(async () => {
   calls.length = 0
   replies = [{ data: good }]
@@ -65,13 +68,12 @@ describe('請 AI 寫說明', () => {
 
     expect(calls).toHaveLength(1)
     const [{ url, headers, body }] = calls
-    expect(url).toContain('/v1/messages')
-    expect(headers.authorization).toBe('Bearer test-key')
-    expect(headers['anthropic-beta']).toContain('server-side-fallback-2026-07-01')
-    expect(body).toMatchObject({ model: 'claude-opus-5-6', fallbacks: 'default', output_config: { effort: 'low', format: { type: 'json_schema' } } })
-    expect(body.messages).toHaveLength(1)
-    expect(body.messages[0].content).toContain('適配度')
-    expect(body.messages[0].content).toContain('- （id 1）「HTML/CSS 網頁切版」')
+    expect(url).toBe('/v1/interactions')
+    expect(headers['x-goog-api-key']).toBe('test-key')
+    expect(body).toMatchObject({ model: 'gemini-helium', store: false, response_format: { type: 'text', mime_type: 'application/json', schema: { required: ['analysis', 'direction', 'steps'] } } })
+    expect(body.system_instruction).toContain('學易點')
+    expect(body.input).toContain('適配度')
+    expect(body.input).toContain('- （id 1）「HTML/CSS 網頁切版」')
 
     /* 換一個人、答案順序不同，事實一樣就用存好的 */
     const again = await server.device('10.9.0.2').post('/ai/career', { ...quiz, answers: quiz.answers.with(3, ['visual', 'coding']) })
@@ -90,8 +92,7 @@ describe('請 AI 寫說明', () => {
     replies = [{ data: change({ direction: `${good.direction}照這樣 12 週就能接案。` }) }, { data: good }]
     expect((await server.device('10.9.2.1').post('/ai/career', quiz)).status).toBe(200)
     expect(calls).toHaveLength(2)
-    expect(calls[1].body.messages).toHaveLength(1)
-    expect(calls[1].body.messages[0].content).toContain('direction 的「12 週」不在事實裡')
+    expect(calls[1].body.input).toContain('direction 的「12 週」不在事實裡')
   })
 
   it('兩次都不行就放棄，不把有問題的內容存起來', async () => {
@@ -103,21 +104,36 @@ describe('請 AI 寫說明', () => {
   })
 
   it.each([
-    ['拒答', { stop: 'refusal' }],
-    ['寫到一半被截斷', { stop: 'max_tokens', text: '{"analysis":"你想' }],
-    ['格式不符', { stop: 'schema_enforcement_failed' }],
+    ['寫到一半被截斷', { state: 'incomplete', text: '{"analysis":"你想' }],
+    ['沒寫完但剛好是完整的格式', { state: 'incomplete', data: good }],
+    ['不是 JSON', { text: '你很適合前端。' }],
     ['少了欄位', { data: { analysis: good.analysis } }],
-    ['拒答但還是附上內容', { stop: 'refusal', data: good }]
+    ['只有思考，沒有回答', {}]
   ])('%s時不會拿來用', async (_, reply) => {
     replies = [reply]
     expect((await server.device('10.9.4.1').post('/ai/career', quiz)).body.error.code).toBe('ai_failed')
   })
 
   it('API 出錯時說現在不能用，不透露原因', async () => {
-    replies = [{ status: 401 }]
+    replies = [{ error: [401, 'authentication'] }]
     const { status, body } = await server.device('10.9.5.1').post('/ai/career', quiz)
     expect(status).toBe(503)
     expect(body).toEqual({ error: { code: 'ai_unavailable', message: '現在連不上 AI，請稍後再試' } })
+  })
+
+  it.each([['額度用完', QUOTA], ['太忙', BUSY]])('第一個模型%s，換第二個寫', async (_, reply) => {
+    replies = [reply, { data: good }]
+    expect(await server.device('10.9.5.2').post('/ai/career', quiz)).toMatchObject({ status: 200, body: tidy(good) })
+    expect(asked()).toEqual(['gemini-helium', 'gemini-3.5-flash-lite'])
+  })
+
+  it('兩個模型的額度都用完才說明天再試；有一個只是太忙，就請人稍後再試', async () => {
+    const codeOf = async () => (await server.device('10.9.5.3').post('/ai/career', quiz)).body.error.code
+    replies = [QUOTA]
+    expect(await codeOf()).toBe('ai_quota')
+    expect(calls).toHaveLength(2)
+    replies = [QUOTA, BUSY]
+    expect(await codeOf()).toBe('ai_unavailable')
   })
 
   it('沒有登入的人一天 10 份，寫過的不算；登入後另外計算', async () => {
@@ -139,6 +155,16 @@ describe('請 AI 寫說明', () => {
     for (let i = 0; i < 8; i++) codes.push((await server.device(`10.9.7.${i}`).post('/ai/career', quiz)).body.error.code)
     expect(codes).toEqual([...Array(7).fill('ai_failed'), 'ai_quota'])
     expect(calls).toHaveLength(15)
+  })
+
+  it('Gemini 沒有開放的地區不能用，之前存好的也一樣；查不到在哪裡時當作不能用', async () => {
+    const online = await startApp({ ai, trustProxy: true })
+    const from = (country) => online.device().call('POST', '/ai/career', quiz, country && { 'x-vercel-ip-country': country })
+    expect((await from('TW')).status).toBe(200)
+    for (const country of ['FR', 'GB', 'CH', 'NO', 'HK', 'CN', '']) expect(await from(country)).toMatchObject({ status: 403, body: { error: { code: 'ai_region' } } })
+    expect((await from('JP')).status).toBe(200)
+    expect(calls).toHaveLength(1)
+    await online.db.close()
   })
 
   it('沒有設定金鑰時就沒有這個功能', async () => {

@@ -156,4 +156,24 @@ describe('AI 說明的狀態', () => {
     await requests[1].reply(200, { analysis: '這次好了' })
     expect(ai).toMatchObject({ status: 'done', error: null, text: { analysis: '這次好了' } })
   })
+
+  it('使用者說不要 AI 時不會送出，之前寫好的也不拿出來', async () => {
+    const { ai, body } = start()
+    ai.write()
+    await requests[0].reply(200, { analysis: '寫好了' })
+    const again = effectScope().run(() => useAiText('career', () => body.value, { auto: true, wanted: false }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(again).toMatchObject({ on: false, status: 'idle', text: null })
+    expect(requests).toHaveLength(1)
+  })
+
+  /* 記在整個模組裡，所以放在最後 */
+  it('這個地區不能用：說出原因，之後就不再出現 AI 的按鈕', async () => {
+    const { ai } = start()
+    ai.write()
+    await requests[0].reply(403, { error: { code: 'ai_region', message: 'AI 說明還沒有開放給你所在的地區' } })
+    expect(ai).toMatchObject({ on: true, status: 'failed', error: { code: 'ai_region' } })
+    expect(start({ auto: true }).ai).toMatchObject({ on: false, status: 'idle' })
+    expect(requests).toHaveLength(1)
+  })
 })

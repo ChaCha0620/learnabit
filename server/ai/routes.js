@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { currentUser } from '../auth/sessions.js'
-import { clientIp, Problem, read, sha256 } from '../http.js'
+import { clientIp, countryOf, Problem, read, sha256 } from '../http.js'
 import { DAY, enforce, hit } from '../limits.js'
 import { problemsIn, tidy } from './check.js'
 import { inputs } from './input.js'
@@ -23,8 +23,14 @@ export function aiRoutes({ db, ai, config }) {
   const app = new Hono()
   if (!ai) return app
   const { query } = db
-  /* 正在寫的，同樣的內容一起等，不要付兩次錢 */
+  /* 正在寫的，同樣的內容一起等，不要用掉兩次額度 */
   const writing = new Map()
+
+  /* 之前存好的說明也算在內，所以在最前面就擋；在自己的電腦上跑時不知道人在哪裡，不檢查 */
+  app.use(async (c, next) => {
+    if (config.trustProxy && !ai.servesIn(countryOf(c))) throw new Problem(403, 'ai_region', 'AI 說明還沒有開放給你所在的地區；頁面上依規則寫的內容不受影響')
+    await next()
+  })
 
   async function compose(kind, id, { task, input, facts }) {
     const signal = AbortSignal.timeout(DEADLINE)
@@ -32,7 +38,7 @@ export function aiRoutes({ db, ai, config }) {
     let problems = []
     for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
       const budget = await hit(query, 'ai', 'everyone', config.ai.dailyLimit, DAY)
-      if (!budget.ok) throw new Problem(503, 'ai_quota', '今天的 AI 額度用完了，明天再試')
+      if (!budget.ok) throw outOfQuota()
       const raw = await ai.write({ system, message: messageOf(task.brief(input), facts, problems), schema: task.schema, signal }).catch(unavailable)
       const data = raw && tidy(raw)
       problems = data ? problemsIn(data, facts, ids) : ['沒有照格式寫完']
@@ -63,9 +69,13 @@ export function aiRoutes({ db, ai, config }) {
   return app
 }
 
+/* 自己設的上限，或 AI 那邊的免費額度，用完都一樣說 */
+const outOfQuota = () => new Problem(503, 'ai_quota', '今天的 AI 額度用完了，明天再試')
+
 /* 連不上、太慢或金鑰有問題：原因記在伺服器的紀錄，畫面只說現在不能用 */
 function unavailable(error) {
   console.error('AI 沒有回應', error.status ?? '', error.name, error.message)
+  if (error.quota) throw outOfQuota()
   throw new Problem(503, 'ai_unavailable', '現在連不上 AI，請稍後再試')
 }
 

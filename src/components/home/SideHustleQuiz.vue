@@ -5,6 +5,7 @@ import CareerResult from './CareerResult.vue'
 import CareerSelect from './CareerSelect.vue'
 import QuizQuestion from './QuizQuestion.vue'
 import DotTrack from '../common/DotTrack.vue'
+import { aiOn } from '../../composables/useAiText.js'
 import { useCart } from '../../composables/useCart.js'
 import { useDialog } from '../../composables/useDialog.js'
 import { useToast } from '../../composables/useToast.js'
@@ -29,12 +30,15 @@ const finished = isQuizComplete(answers.value)
 const firstEmpty = questions.findIndex((_, i) => !answers.value[i]?.length)
 const index = ref(finished ? total - 1 : Math.max(0, firstEmpty))
 const picked = ref(profile.quiz?.picked || null)
-const view = ref(!finished ? 'quiz' : picked.value ? 'result' : 'select') // quiz → select → result
+/* 選方向時會問要不要請 AI 寫分析。上次做的時候還沒有 AI、沒問過的人，先回到那一頁 */
+const withAi = ref(profile.quiz?.ai ?? true)
+const asked = !aiOn() || profile.quiz?.ai !== undefined
+const view = ref(!finished ? 'quiz' : picked.value && asked ? 'result' : 'select') // quiz → select → result
 const slide = ref('slide-next')
 const main = ref(null)
 
 function save(extra = {}) {
-  profile.quiz = { answers: { ...answers.value }, done: isQuizComplete(answers.value), picked: picked.value, at: new Date().toISOString(), ...extra }
+  profile.quiz = { answers: { ...answers.value }, done: isQuizComplete(answers.value), picked: picked.value, ...(aiOn() && { ai: withAi.value }), at: new Date().toISOString(), ...extra }
 }
 
 const careers = computed(() => rankCareers(answers.value))
@@ -147,10 +151,10 @@ useDialog(root, leave, { inUrl: true })
   <div ref="root" role="dialog" aria-modal="true" aria-label="斜槓潛力測驗" class="fixed inset-0 z-[100] flex flex-col bg-[#F1EAFF] outline-none [--c:#7C3AED] [--deep:#5320AC]">
     <!-- ═══ 頁首：五個階段連成一條線，禮貌貓走到哪一題就坐在哪裡 ═══ -->
     <header class="relative z-10 shrink-0 bg-white shadow-sm">
-      <div class="mx-auto grid max-w-[1240px] grid-cols-[1fr_auto] items-center gap-x-8 px-4 pb-3 pt-2.5 md:px-8 lg:grid-cols-[190px_minmax(0,1fr)_190px] lg:pb-3.5 lg:pt-3">
+      <div class="mx-auto grid max-w-[1240px] grid-cols-[1fr_auto] items-center gap-x-2 px-4 pb-3 pt-2.5 md:px-8 lg:grid-cols-[190px_minmax(0,1fr)_190px] lg:gap-x-8 lg:pb-3.5 lg:pt-3">
         <button type="button" aria-label="離開測驗，回到首頁" class="flex items-center gap-2 justify-self-start transition-opacity hover:opacity-70" @click="leave">
           <img src="/image.png" alt="" class="h-9 w-auto" />
-          <span class="font-display text-[20px] text-ink">學易點<span class="text-brand">.</span></span>
+          <span class="whitespace-nowrap font-display text-[20px] text-ink">學易點<span class="text-brand">.</span></span>
         </button>
 
         <div class="max-lg:order-last max-lg:col-span-2 max-lg:mt-2.5 max-lg:[&_.cat]:hidden lg:pt-10">
@@ -179,8 +183,8 @@ useDialog(root, leave, { inUrl: true })
             <QuizQuestion :key="index" :question="question" :answer="answers[index]" class="mx-auto w-full max-w-[1060px] px-4 py-5 md:px-10 md:py-8" @select="select" />
           </Transition>
         </div>
-        <CareerSelect v-else-if="view === 'select'" key="select" :careers="careers" :picked="career.key" class="mx-auto w-full max-w-[980px] px-4 py-8 md:px-10" @pick="picked = $event" @explore="explore" />
-        <CareerResult v-else key="result" :career="career" :answers="answers" class="mx-auto w-full max-w-[1060px] px-4 py-6 md:px-10 md:py-10" @back="backTo('select')" @restart="restart" @close="emit('close')" />
+        <CareerSelect v-else-if="view === 'select'" key="select" v-model:with-ai="withAi" :careers="careers" :picked="career.key" class="mx-auto w-full max-w-[980px] px-4 py-8 md:px-10" @pick="picked = $event" @explore="explore" />
+        <CareerResult v-else key="result" :career="career" :with-ai="withAi" :answers="answers" class="mx-auto w-full max-w-[1060px] px-4 py-6 md:px-10 md:py-10" @back="backTo('select')" @restart="restart" @close="emit('close')" />
       </Transition>
     </div>
 

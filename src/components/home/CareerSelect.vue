@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import CatArt from '../common/CatArt.vue'
 import CountUp from '../common/CountUp.vue'
 import DomainIcon from '../common/DomainIcon.vue'
+import { AI_NOTICE, aiOn } from '../../composables/useAiText.js'
 import { getDomain } from '../../data/domains.js'
 
 /** 分析完成：先給最高的兩個方向，其他四個也看得到分數，決定權在使用者 */
@@ -10,6 +11,8 @@ const props = defineProps({
   careers: { type: Array, required: true },
   picked: { type: String, required: true }
 })
+/* 下一頁要不要請 AI 寫分析；送出答案之前先讓人決定 */
+const withAi = defineModel('withAi', { type: Boolean })
 const emit = defineEmits(['pick', 'explore'])
 
 const main = computed(() => props.careers.slice(0, 2))
@@ -44,7 +47,12 @@ const showOthers = ref(others.value.some((c) => c.key === props.picked))
         </button>
       </div>
 
-      <div class="mt-9 flex justify-center">
+      <div class="mt-9 grid justify-items-center gap-4">
+        <label v-if="aiOn()" class="flex cursor-pointer items-start gap-3 text-[15px] leading-[1.6] text-ink">
+          <input v-model="withAi" type="checkbox" class="peer sr-only" />
+          <span class="grid size-6 shrink-0 place-items-center rounded-full bg-white text-[13px] text-white ring-2 ring-inset ring-line-strong transition-colors peer-checked:bg-(--c) peer-checked:ring-(--c) peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand"><AppIcon name="check" /></span>
+          <span>請 AI 依我的答案寫分析<span class="inline-block text-body">（{{ AI_NOTICE }}）</span></span>
+        </label>
         <button type="button" class="btn btn-lg [--edge:var(--deep)] [--face:var(--c)] max-sm:w-full" @click="emit('explore')">探索此方向的課程<AppIcon name="arrow-right" /></button>
       </div>
 

@@ -14,20 +14,26 @@ describe('依環境變數決定開哪些功能', () => {
   it('什麼都沒設定就是只用瀏覽器的版本；沒有資料庫時，其他設定也不會單獨生效', () => {
     const off = { accounts: false, mail: false, ai: false }
     expect(featuresOf({})).toEqual(off)
-    expect(featuresOf({ ...mail, SITE_URL: 'https://example.com', ANTHROPIC_API_KEY: 'key' })).toEqual(off)
+    expect(featuresOf({ ...mail, SITE_URL: 'https://example.com', GEMINI_API_KEY: 'key' })).toEqual(off)
   })
 
   it('有資料庫就有帳號；寄信要知道網站的網址，AI 要有金鑰', () => {
     expect(featuresOf({ DATABASE_URL })).toEqual({ accounts: true, mail: false, ai: false })
     expect(featuresOf({ DATABASE_URL, ...mail })).toMatchObject({ mail: false })
     expect(featuresOf({ DATABASE_URL, ...mail, VERCEL: '1' })).toMatchObject({ mail: true })
-    expect(featuresOf({ DATABASE_URL, ANTHROPIC_API_KEY: 'key' })).toMatchObject({ ai: true })
+    expect(featuresOf({ DATABASE_URL, GEMINI_API_KEY: 'key' })).toMatchObject({ ai: true })
   })
 
   it('Gmail 的應用程式密碼整段複製貼上也能用；別家的密碼不動', () => {
     const read = (more) => readConfig({ DATABASE_URL, VERCEL: '1', SMTP_USER: ' me@example.com\n', SMTP_PASS: 'abcd efgh\u00a0ijkl mnop ', ...more }).mail
     expect(read()).toMatchObject({ host: 'smtp.gmail.com', port: 465, user: 'me@example.com', pass: 'abcdefghijklmnop', from: '學易點 <me@example.com>' })
     expect(read({ SMTP_HOST: 'smtp.example.com', SMTP_PASS: 'two words' })).toMatchObject({ host: 'smtp.example.com', pass: 'two words' })
+  })
+
+  it('AI 預設用兩個免費的模型，也可以自己指定；金鑰前後貼到的空白不算', () => {
+    const read = (more) => readConfig({ DATABASE_URL, GEMINI_API_KEY: ' key\n', ...more }).ai
+    expect(read()).toMatchObject({ apiKey: 'key', models: ['gemini-helium', 'gemini-3.5-flash-lite'] })
+    expect(read({ AI_MODEL: 'gemini-4-hydrogen, gemma-4-31b-it,' }).models).toEqual(['gemini-4-hydrogen', 'gemma-4-31b-it'])
   })
 
   it('信裡的網址：正式版用正式網域，預覽版用自己的網址，自己填的優先', () => {

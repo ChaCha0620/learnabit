@@ -9,8 +9,8 @@ const props = defineProps({
   basis: { type: String, required: true }
 })
 
-/* 次數用完時再按也沒有用，只說什麼時候可以再來 */
-const canRetry = () => !['too_many', 'ai_quota'].includes(props.ai.error.code)
+/* 次數用完或地區不能用時，再按也沒有用，只說原因 */
+const canRetry = () => !['too_many', 'ai_quota', 'ai_region'].includes(props.ai.error.code)
 
 /* 按鈕會不見，焦點先接到這裡，寫好時就會唸出來 */
 const root = ref(null)

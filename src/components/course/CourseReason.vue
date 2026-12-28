@@ -2,7 +2,7 @@
 import { nextTick, ref } from 'vue'
 import AiNote from '../common/AiNote.vue'
 import AiWriting from '../common/AiWriting.vue'
-import { useAiText } from '../../composables/useAiText.js'
+import { AI_NOTICE, useAiText } from '../../composables/useAiText.js'
 import { useFit } from '../../composables/useFit.js'
 import { useLearningStore } from '../../stores/learning.js'
 import { userPayload } from '../../utils/aiPayload.js'
@@ -27,7 +27,10 @@ async function explain() {
 
 <template>
   <div v-if="ai.on">
-    <button v-if="ai.status === 'idle'" type="button" class="btn btn-soft" @click="explain"><AppIcon name="sparkle-fill" />請 AI 說明原因和上課建議</button>
+    <div v-if="ai.status === 'idle'" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <button type="button" class="btn btn-soft" @click="explain"><AppIcon name="sparkle-fill" />請 AI 說明原因和上課建議</button>
+      <span class="text-[14px] text-mute">{{ AI_NOTICE }}</span>
+    </div>
     <div v-else ref="said" tabindex="-1" class="rounded-[20px] bg-brand-soft p-5 outline-none md:p-6">
       <AiWriting v-if="ai.status === 'writing'" :message="['AI 正在對照', '你的條件和這門課']" />
       <div v-else-if="ai.text" class="grid gap-3 text-[16px] leading-[1.8] text-ink">

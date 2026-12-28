@@ -1,5 +1,5 @@
 import { createApp } from './app.js'
-import { createWriter } from './ai/claude.js'
+import { createWriter } from './ai/gemini.js'
 import { readConfig } from './config.js'
 import { openPostgres } from './db/postgres.js'
 import { createMailer } from './mail.js'

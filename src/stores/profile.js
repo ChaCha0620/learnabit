@@ -26,7 +26,7 @@ export const useProfileStore = defineStore('profile', {
     ...(saved.prefs && { prefs: splitLevels(saved.prefs, saved.selfSkills) })
   }),
   /*
-   * quiz        { answers, done, picked, at }  斜槓潛力測驗的作答與選定的方向
+   * quiz        { answers, done, picked, ai, at }  斜槓潛力測驗的作答與選定的方向；ai 是要不要請 AI 寫分析，沒問過就沒有
    * prefs       { domains, levels, level, skills, interests, hints, hours, source, at }  選課條件，見 utils/fit.js
    *             levels 是 { 領域: 程度 }；level 只給還沒決定方向的人用
    * known       [courseId]             自己標記「已經會了」的課
