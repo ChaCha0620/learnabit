@@ -6,6 +6,7 @@ import { useFit } from '../src/composables/useFit.js'
 import { useNextStep } from '../src/composables/useNextStep.js'
 import { getCourse } from '../src/data/courses.js'
 import { getCurriculum, getLessons } from '../src/data/curriculum.js'
+import { pathTargets } from '../src/data/skills.js'
 import { useCartStore } from '../src/stores/cart.js'
 import { useLearningStore } from '../src/stores/learning.js'
 import { useNotesStore } from '../src/stores/notes.js'
@@ -104,6 +105,20 @@ describe('下一步只給一件事', () => {
     expect(kicker()).toBe('課都上完了')
     useLearningStore().saveQuizResult(1, 5, 5, true)
     expect(kicker()).toBe('補下一個缺口')
+  })
+
+  it('沒有課可以推薦時，還有缺口就不說都達標了', () => {
+    const rate = (away) => useProfileStore().applyDiagnosis({
+      prefs: { domains: ['frontendDev'], level: 2, skills: [], interests: [], hints: [], source: 'manual' },
+      selfSkills: Object.fromEntries(Object.entries(pathTargets.frontendDev).map(([key, target]) => [`frontendDev.${key}`, target - away]))
+    })
+    buy(20)
+    finish(20)
+    useLearningStore().saveQuizResult(20, 5, 5, true)
+    rate(1)
+    expect(useNextStep().value.title).toBe('能補強前端開發的課都上過了')
+    rate(0)
+    expect(useNextStep().value.title).toBe('前端開發的能力都達標了')
   })
 })
 

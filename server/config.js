@@ -28,11 +28,11 @@ export function readConfig(env = process.env) {
     trustProxy: Boolean(env.VERCEL),
     mail: features.mail && mailOf(env),
     ai: features.ai && {
-      apiKey: env.GEMINI_API_KEY.trim(), baseURL: env.GOOGLE_GEMINI_BASE_URL || undefined,
-      /* 照順序用，前面的額度用完就換下一個；這兩個都在免費版裡，額度分開算 */
-      models: (env.AI_MODEL || 'gemini-helium,gemini-3.5-flash-lite').split(',').map((name) => name.trim()).filter(Boolean),
+      apiKey: env.GEMINI_API_KEY.trim(),
+      /* 太慢、太忙或額度用完就換下一個：寫得最好的、最快的、備用的。各自的速度與額度見 docs/系統架構.md */
+      models: (env.AI_MODEL || 'gemini-helium,gemini-3.5-flash-lite,gemini-3.6-flash').split(',').map((name) => name.trim()).filter(Boolean),
       /* 全站一天最多請 AI 寫幾次，額度才不會被少數人用光；寫過的內容會存起來，不會再算一次 */
-      dailyLimit: number(env.AI_DAILY_LIMIT, 50)
+      dailyLimit: number(env.AI_DAILY_LIMIT, 200)
     }
   }
 }

@@ -9,7 +9,12 @@ const LENGTHS = { analysis: [50, 200], direction: [45, 190], goal: [12, 85], why
 const BANNED = [
   [/保證|包你|包準|穩賺|一定(?:能|會|可以)|必定|必然|百分之百|100\s*%/, '保證結果的說法'],
   [/月薪|年薪|薪水|薪資|起薪|錄取率|就業率|職缺/, '薪水、職缺或就業率'],
+  [/辭職|離職|跳槽/, '要不要換工作的建議'],
   [/作為\s*AI|身為\s*AI|我是\s*AI|我無法|抱歉|<\/?facts>/i, '談到自己是 AI 或提到資料的標記'],
+  [/代碼|視頻|軟件|硬件|網絡|信息|屏幕|默認|編程|鼠標|激活|質量|打印/, '大陸用語'],
+  [/你(?:現在|目前)?的程度比[^，。；]*難/, '「你的程度比課程難」，難的是課不是人'],
+  [/這本(?![來身質])/, '把課說成「這本」，要寫「這門」'],
+  [/第\s*[二三四五六\d]\s*步/, '「第幾步」，課程可以自己增減，順序會變'],
   [/https?:|www\.|[*_#`|]|\n/, '網址、換行或 Markdown 記號'],
   [/\p{Extended_Pictographic}/u, '表情符號']
 ]
@@ -53,8 +58,9 @@ function problemsOf(field, text, facts) {
   if (size < min || size > max) problems.push(`${field} 有 ${size} 個字，${size < min ? '太短' : '太長'}`)
   for (const [pattern, what] of BANNED) if (pattern.test(text)) problems.push(`${field} 出現${what}`)
 
-  const odd = [...new Set(text)].filter((ch) => /[\u3400-\u9fff]/.test(ch) && !isTraditional(ch))
-  if (odd.length) problems.push(`${field} 有簡體字：${odd.join('')}`)
+  /* 英文字母以外的文字都要是繁體中文，簡體字、日文假名和注音都不行 */
+  const odd = [...new Set(text)].filter((ch) => /\p{L}/u.test(ch) && !/\p{Script=Latin}/u.test(ch) && !isTraditional(ch))
+  if (odd.length) problems.push(`${field} 有繁體中文以外的字：${odd.join('')}`)
 
   const has = ([n, unit]) => facts.amounts.some(([value, u]) => value === n && (!unit || u === unit))
   for (const amount of amounts(plain(text))) if (!has(amount)) problems.push(`${field} 的「${amount.join(' ').replace('NaN', '幾')}」不在事實裡`)
@@ -80,11 +86,17 @@ export function problemsIn(data, facts, ids = null) {
   return problems
 }
 
+/* 模型偶爾會漏出一兩個簡體字，兩個字一組，前面的換成後面的。「发、后、里」這種對到好幾個字的不換，交給檢查；「ㄧ」是注音 */
+const SWAPS = new Map((
+  '您你着著ㄧ一个個这這们們来來时時对對学學会會为為说說话話过過还還开開关關问問题題业業师師网網页頁设設计計实實习習练練课課书書图圖画畫样樣动動'
+  + '两兩从從经經现現让讓给給没沒边邊应應该該间間长長门門点點觉覺听聽见見读讀写寫错錯难難简簡单單变變资資产產户戶价價传傳满滿级級组組结結统統线線'
+  + '维維编編节節视視认認识識试試详詳语語调調谁誰质質费費轻輕较較输輸进進远遠连連适適选選钱錢销銷键鍵阶階际際随隨险險顺順预預领領频頻风風验驗'
+).match(/../gu).map((pair) => [...pair]))
 const HAN = '\\u3400-\\u9fff'
-const tidyText = (text) => text.trim().replaceAll('您', '你')
+const tidyText = (text) => text.trim().replace(/\p{L}/gu, (ch) => SWAPS.get(ch) ?? ch)
   .replace(new RegExp(`([${HAN}])([A-Za-z0-9])`, 'g'), '$1 $2').replace(new RegExp(`([A-Za-z0-9%])([${HAN}])`, 'g'), '$1 $2')
 
-/** 排版和全站一致：中文和英文、數字之間空一格 */
+/** 用字和排版與全站一致：中文和英文、數字之間空一格 */
 export const tidy = (data) => Object.fromEntries(Object.entries(data).map(([field, value]) => [
   field, Array.isArray(value) ? value.map(tidy) : typeof value === 'string' ? tidyText(value) : value
 ]))

@@ -1,4 +1,5 @@
 <script setup>
+import { onBeforeUnmount, ref } from 'vue'
 import CatArt from './CatArt.vue'
 
 /** AI 還在寫：打字貓說明正在做什麼，幾條線先把文字的位置留好。給螢幕報讀器的狀態在 AiNote.vue */
@@ -7,13 +8,18 @@ defineProps({
   message: { type: Array, default: () => [] },
   lines: { type: Number, default: 3 }
 })
+
+/* 通常幾秒就寫好；超過的話照實說在等什麼 */
+const late = ref(false)
+const timer = setTimeout(() => { late.value = true }, 9_000)
+onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
   <div aria-hidden="true">
     <div v-if="message.length" class="mb-3 flex items-center gap-3">
       <CatArt pose="type" class="-my-2 w-[84px] shrink-0" />
-      <p class="font-display text-[16px] leading-[1.5] text-ink"><span v-for="part in message" :key="part" class="inline-block">{{ part }}</span></p>
+      <p class="font-display text-[16px] leading-[1.5] text-ink"><span v-for="part in late ? ['現在找 AI 的人很多，', '再等一下下'] : message" :key="part" class="inline-block">{{ part }}</span></p>
     </div>
     <span v-for="n in lines" :key="n" class="line" :style="{ width: n === lines ? '58%' : `${100 - ((n * 7) % 12)}%`, animationDelay: `${n * 160}ms` }"></span>
   </div>

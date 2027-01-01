@@ -92,7 +92,7 @@ export function ancestorsOf(ids) {
 }
 
 /** 二選一的主題（React 與 Vue）：已經在學其中一個、也沒說想換，就回傳在學的那一個 */
-function chosenInstead(course, { ownedIds = [], known = [], prefs = null } = {}) {
+export function chosenInstead(course, { ownedIds = [], known = [], prefs = null } = {}) {
   const either = getDomain(course.category).either || []
   if (!either.includes(course.topic)) return ''
   const topics = new Set([...ownedIds, ...known].map((id) => getCourse(id).topic))
@@ -134,6 +134,14 @@ export function inOrder(list) {
     out.push(next)
   }
   return out
+}
+
+/** 上這門課以前還要學的每一門，先修的先修也算，照學習順序；第一門現在就能開始 */
+export function pathTo(course, user) {
+  const found = new Map()
+  const visit = (c) => missingPrereqs(c, user).forEach((m) => { if (!found.has(m.id)) { found.set(m.id, m); visit(m) } })
+  visit(course)
+  return inOrder([...found.values()])
 }
 
 /** 上完這門課，各項能力可以增加多少（不超過目標）；由多到少 */

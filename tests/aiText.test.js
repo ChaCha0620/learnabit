@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp, effectScope, nextTick, ref } from 'vue'
+import { createApp, effectScope, h, nextTick, ref } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { courseFacts, gapFacts } from '../server/ai/facts.js'
 import { inputs } from '../server/ai/input.js'
+import LinkedText from '../src/components/common/LinkedText.vue'
 import { useAiText } from '../src/composables/useAiText.js'
 import { useFit } from '../src/composables/useFit.js'
 import { quizQuestions } from '../src/data/careerQuiz.js'
@@ -15,6 +16,7 @@ import { useLearningStore } from '../src/stores/learning.js'
 import { useProfileStore } from '../src/stores/profile.js'
 import { careerPayload, userPayload } from '../src/utils/aiPayload.js'
 import { duration } from '../src/utils/format.js'
+import { fitOf } from '../src/utils/fit.js'
 import { getTopGaps } from '../src/utils/skillAnalysis.js'
 
 vi.mock('../src/utils/features.js', () => ({ features: { accounts: true, mail: true, ai: true } }))
@@ -51,16 +53,24 @@ describe('送給 AI 的內容', () => {
       const here = fit(course)
       if (!here) continue
       compared++
-      const facts = courseFacts(received('course', { id: course.id, user: me }))
-      expect(facts).toContain(`適配度 ${here.percent}%，結論是「${here.verdict.label}」`)
-      for (const c of here.criteria) expect(facts).toContain(`- ${c.label}（${c.ok ? '符合' : '要留意'}）：${c.text}`)
+      const there = received('course', { id: course.id, user: me })
+      expect(fitOf(course, there.user)).toEqual(here)
+      const facts = courseFacts(there)
+      expect(facts).toContain(`適配度的結論是「${here.verdict.label}」`)
+      const [, met, unmet] = facts.match(/。符合的條件：(.+)\n不符合的條件：(.+)/)
+      /* 難易度的句子換過主詞，只看有沒有放對邊 */
+      for (const c of here.criteria) expect(c.ok ? met : unmet).toContain(/^[比對]你/.test(c.text) ? '程度，這門課對你來說' : `${c.label}，${c.text.split('，約 +')[0]}`)
+      expect(facts).not.toMatch(/\d 分(?!鐘)/)
     }
     expect(compared).toBeGreaterThan(70)
 
     for (const { key: path } of domains) {
       const gaps = getTopGaps(user.value.dimensionsOf(path))
-      const facts = gapFacts(received('gaps', { path, hours: 5, user: me }))
-      for (const g of gaps) expect(facts).toContain(`「${g.label}」：目前 ${g.current} 分，目標 ${g.target} 分，還差 ${g.gap} 分`)
+      const there = received('gaps', { path, hours: 5, user: me })
+      expect(getTopGaps(there.user.dimensionsOf(path))).toEqual(gaps)
+      const facts = gapFacts(there)
+      expect(facts ?? '').not.toMatch(/\d 分(?!鐘)/)
+      for (const g of gaps) expect(facts).toContain(`（key ${g.key}）「${g.label}」：`)
     }
     for (const c of learning.enrolledCourses) expect(duration(me.enrolled.find((e) => e.id === c.id).left)).toBe(duration(c.hoursLeft))
   })
@@ -81,6 +91,17 @@ describe('送給 AI 的內容', () => {
 
     const me = userPayload({ prefs: null, selfSkills: {}, known: [], name: '小林', email: 'ling@example.com' }, [{ id: 1, progress: 50, hoursLeft: 1.25, title: '不用送', notes: '我的筆記' }])
     expect(me).toEqual({ prefs: null, selfSkills: {}, known: [], enrolled: [{ id: 1, progress: 50, left: 1.25 }] })
+  })
+})
+
+describe('說明文字', () => {
+  it('提到的課可以點過去；其他「」裡的字和正在看的那一門不用', () => {
+    const app = createApp(() => h(LinkedText, { text: '你擅長「視覺美感」，先上「HTML/CSS 網頁切版」2 週，再回來上「團隊看板工具」。', here: courses.find((c) => c.title === '團隊看板工具').id }))
+    app.component('router-link', { props: ['to'], render() { return h('a', { href: `${this.to.name}/${this.to.params.id}` }, this.$slots.default()) } })
+    const root = document.createElement('div')
+    app.mount(root)
+    expect([...root.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['HTML/CSS 網頁切版', 'courseDetail/1']])
+    expect(root.textContent.replaceAll('\u00a0', ' ')).toBe('你擅長「視覺美感」，先上「HTML/CSS 網頁切版」2 週，再回來上「團隊看板工具」。')
   })
 })
 

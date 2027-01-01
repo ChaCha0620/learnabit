@@ -10,8 +10,8 @@ import { messageOf, system, tasks } from './tasks.js'
 const VERSION = 1
 /* 每人每天可以請 AI 寫幾份新的；沒有登入時用 IP 算 */
 const PER_DAY = { member: 20, guest: 10 }
-/* 整件事最多花多久，含沒通過檢查重寫的那一次 */
-const DEADLINE = 50_000
+/* 整件事最多花多久，含沒通過檢查重寫的那一次；再久就先給規則寫的說明 */
+const DEADLINE = 40_000
 const ATTEMPTS = 2
 const KEEP_DAYS = 180
 

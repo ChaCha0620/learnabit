@@ -7,6 +7,7 @@ import CourseArt from '../common/CourseArt.vue'
 import DomainIcon from '../common/DomainIcon.vue'
 import FitRing from '../common/FitRing.vue'
 import LevelDots from '../common/LevelDots.vue'
+import LinkedText from '../common/LinkedText.vue'
 import { useAiText } from '../../composables/useAiText.js'
 import { useCart } from '../../composables/useCart.js'
 import { useDiagnosis } from '../../composables/useDiagnosis.js'
@@ -17,7 +18,7 @@ import { useProfileStore } from '../../stores/profile.js'
 import { careerPayload } from '../../utils/aiPayload.js'
 import { inOrder, levelIn, suggestModules, userLevels, weeksFor } from '../../utils/fit.js'
 import { focusOn } from '../../utils/focus.js'
-import { keepUnits, money } from '../../utils/format.js'
+import { money } from '../../utils/format.js'
 import { calculateTotals, nextTier, tierOf } from '../../utils/pricing.js'
 
 const props = defineProps({
@@ -114,10 +115,10 @@ onMounted(() => setTimeout(() => { grown.value = true }, 400))
         <div class="text-[16px] leading-[1.8] text-body">
           <h3 class="text-[20px] leading-[1.4] text-ink">性向深度分析</h3>
           <AiWriting v-if="ai.status === 'writing'" class="mt-3" :message="['AI 正在把你的 8 個答案', '連起來看']" :lines="4" />
-          <p v-else class="mt-2.5">{{ keepUnits(words.analysis) }}</p>
+          <p v-else class="mt-2.5"><LinkedText :text="words.analysis" /></p>
           <h3 class="mt-7 text-[20px] leading-[1.4] text-ink">建議發展方向</h3>
           <AiWriting v-if="ai.status === 'writing'" class="mt-4" :lines="4" />
-          <p v-else class="mt-2.5">{{ keepUnits(words.direction) }}</p>
+          <p v-else class="mt-2.5"><LinkedText :text="words.direction" /></p>
           <AiNote :ai="ai" basis="依你的 8 個答案與這一頁的計分" class="mt-4" />
         </div>
         <div>
@@ -148,7 +149,7 @@ onMounted(() => setTimeout(() => { grown.value = true }, 400))
             <div class="min-w-0">
               <p class="text-[14px] text-mute">第 {{ i + 1 }} 步・約 {{ weeksFor(c.hours, hours) }} 週</p>
               <p class="mt-0.5 font-display text-[18px] leading-[1.4] text-ink">{{ c.title }}</p>
-              <p class="mt-1 text-[14px] leading-[1.6] text-body">{{ keepUnits(goalOf(c)) }}</p>
+              <p class="mt-1 text-[14px] leading-[1.6] text-body"><LinkedText :text="goalOf(c)" /></p>
             </div>
           </li>
           <li key="work" class="stop">

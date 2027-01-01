@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { courses, getCourse, levelRank } from '../src/data/courses.js'
 import { domains, getDomain } from '../src/data/domains.js'
-import { describePrefs, fitOf, inOrder, levelFor, levelIn, mainSkills, matchesKeyword, missingPrereqs, prereqStatus, rankByFit, suggestModules } from '../src/utils/fit.js'
+import { describePrefs, fitOf, inOrder, levelFor, levelIn, mainSkills, matchesKeyword, missingPrereqs, pathTo, prereqStatus, rankByFit, suggestModules } from '../src/utils/fit.js'
 import { getPathDimensions } from '../src/utils/skillAnalysis.js'
 
 /* 組出一位使用者：選課條件＋已擁有的課 */
@@ -114,6 +114,19 @@ describe('先修', () => {
 
   it('學過後面的課，前面的先修就算具備', () => {
     expect(missingPrereqs(getCourse(8), person(null, { ownedIds: [5] })).map((c) => c.id)).toEqual([1])
+  })
+
+  it('要先學的課含先修的先修；照順序上，每一門輪到時先修都學過了', () => {
+    const newcomer = (course) => person({ domains: [getDomain(course.category).key], level: 0 })
+    for (const course of courses) {
+      const path = pathTo(course, newcomer(course)), learned = []
+      missingPrereqs(course, newcomer(course)).forEach((m) => expect(path).toContain(m))
+      for (const c of [...path, course]) {
+        expect(missingPrereqs(c, { ...newcomer(course), known: learned })).toEqual([])
+        learned.push(c.id)
+      }
+    }
+    expect(pathTo(getCourse(8), person(null, { ownedIds: [5] })).map((c) => c.id)).toEqual([1])
   })
 
   it('排出來的順序，先修一定在前面', () => {

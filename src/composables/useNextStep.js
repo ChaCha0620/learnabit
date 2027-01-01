@@ -4,7 +4,7 @@ import { useLearningStore } from '../stores/learning.js'
 import { useScheduleStore } from '../stores/schedule.js'
 import { getAgenda } from '../utils/agenda.js'
 import { spaced } from '../utils/format.js'
-import { getCoursesForGap } from '../utils/skillAnalysis.js'
+import { getCoursesForGap, getTopGaps } from '../utils/skillAnalysis.js'
 import { useDirection } from './useDirection.js'
 import { useFinalStep } from './useFinalStep.js'
 import { useFit } from './useFit.js'
@@ -62,8 +62,10 @@ export function useNextStep() {
       return { kicker: '課都上完了', cat: 'happy', title: `「${last.title}」的${name}`, text: hint, actions: [{ label, to }] }
     }
     const next = getCoursesForGap(path.value, { enrolled: owned, user: user.value, count: 1 })[0]
+    /* 沒有課可以推薦，不代表每一項都達標 */
+    const short = getTopGaps(user.value.dimensionsOf(path.value)).length > 0
     return next
       ? { kicker: '補下一個缺口', art: next.course, title: next.course.title, text: `手上的課都完成了。這門課能讓「${next.gains[0].label}」再增加約 ${next.gains[0].gain} 分。`, actions: [link('courseDetail', next.course.id, '看這門課'), { label: '依缺口選課', to: { name: 'search', query: { by: 'gap' } } }] }
-      : { kicker: '課都上完了', cat: 'happy', title: `${domain.value.label}的能力都達標了`, text: '可以換個領域，看看還有什麼想學的。', actions: [{ label: '探索課程', to: { name: 'search' } }] }
+      : { kicker: '課都上完了', cat: 'happy', title: short ? `能補強${spaced(domain.value.label)}的課都上過了` : `${domain.value.label}的能力都達標了`, text: '可以換個領域，看看還有什麼想學的。', actions: [{ label: '探索課程', to: { name: 'search' } }] }
   })
 }

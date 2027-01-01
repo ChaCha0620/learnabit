@@ -2,7 +2,8 @@ import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue
 import { api } from '../utils/api.js'
 import { features } from '../utils/features.js'
 
-const TIMEOUT = 60_000
+/* 伺服器最多寫 40 秒 */
+const TIMEOUT = 50_000
 /* 內容還在變的時候先等一下，停下來才送 */
 const SETTLE = 700
 

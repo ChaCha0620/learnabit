@@ -45,7 +45,7 @@ onBeforeUnmount(() => {
             <span class="whitespace-nowrap text-[13px] font-semibold text-sun">{{ percent ? `適配度 ${percent}%` : `加入後 ${tier.label}` }}</span>
           </p>
         </div>
-        <button type="button" class="btn btn-light shrink-0" @click="toggle(course)"><AppIcon name="bag" class="max-sm:hidden" />加入<span class="max-sm:hidden">購物車</span></button>
+        <button type="button" class="btn btn-light shrink-0" @click="toggle(course)"><AppIcon name="bag" class="max-sm:hidden" /><span>加入<span class="max-sm:hidden">購物車</span></span></button>
       </section>
     </Transition>
   </Teleport>

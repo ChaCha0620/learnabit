@@ -1,7 +1,7 @@
 /** 能力分數、缺口與建議的計算（純函式）；enrolled 為 learning store 的 enrolledCourses */
 import { courses } from '../data/courses.js'
 import { coursePathImpact, pathSkills, pathTargets } from '../data/skills.js'
-import { baseScore, gapGains, rankByFit } from './fit.js'
+import { ancestorsOf, baseScore, gapGains, rankByFit } from './fit.js'
 import { duration } from './format.js'
 
 const impactOf = (courseId, path) => coursePathImpact[courseId]?.[path] || {}
@@ -91,7 +91,9 @@ export function getCoursesForGap(path, { enrolled = [], user = {}, skillKey = nu
     ...user, ownedIds: enrolled.map((c) => c.id), dimensionsOf: (p) => (p === path ? dimensions : []),
     prefs: { level: null, levels: prefs?.levels, ...(prefs?.domains?.includes(path) && prefs), domains: [path], skills: [...wanted] }
   }
-  return rankByFit(courses.filter((c) => coursePathImpact[c.id]?.[path]), context).items
+  /* 在學的課已經用到的內容，不用再回頭買 */
+  const used = ancestorsOf([...context.ownedIds, ...(user.known || [])])
+  return rankByFit(courses.filter((c) => coursePathImpact[c.id]?.[path] && !used.has(c.id)), context).items
     .filter((i) => i.fit)
     .map(({ course, fit }) => {
       const gains = gapGains(course, context.dimensionsOf).sort((a, b) => wanted.has(b.id) - wanted.has(a.id))

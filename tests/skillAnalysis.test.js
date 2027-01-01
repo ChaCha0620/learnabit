@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { courses } from '../src/data/courses.js'
+import { getDomain } from '../src/data/domains.js'
 import { coursePathImpact, pathSkills } from '../src/data/skills.js'
+import { ancestorsOf } from '../src/utils/fit.js'
 import { getCoursesForGap, getEstimatedGain, getGapAdvice, getPathDimensions, getPathMastery, getTopGaps, toStartingPoints } from '../src/utils/skillAnalysis.js'
 
 const enrolled = (id, progress, extra = {}) => ({
@@ -76,6 +79,14 @@ describe('建議', () => {
     expect(picks.every((r) => r.course.topic !== 'Vue')).toBe(true)
     /* 沒選過的領域不套用程度，從不缺先修的課開始 */
     expect(getCoursesForGap('dataScience', { enrolled: list, user })[0].fit.missing).toEqual([])
+  })
+
+  it('在學的課已經用到的內容，不會再推薦回頭買', () => {
+    for (const course of courses) {
+      const path = getDomain(course.category).key
+      const picks = getCoursesForGap(path, { enrolled: [enrolled(course.id, 40)], user: { prefs: { domains: [path], level: 0 } }, count: Infinity })
+      expect(picks.filter((r) => ancestorsOf([course.id]).has(r.course.id)).map((r) => r.course.title), course.title).toEqual([])
+    }
   })
 
   it('分數還低時，不會說已具備紮實實力', () => {

@@ -6,6 +6,7 @@ import CountUp from '../../components/common/CountUp.vue'
 import CourseArt from '../../components/common/CourseArt.vue'
 import DomainIcon from '../../components/common/DomainIcon.vue'
 import DotTrack from '../../components/common/DotTrack.vue'
+import LinkedText from '../../components/common/LinkedText.vue'
 import MiniCourse from '../../components/common/MiniCourse.vue'
 import StudyHeatmap from '../../components/common/StudyHeatmap.vue'
 import SkillBar from '../../components/skill/SkillBar.vue'
@@ -22,7 +23,7 @@ import { useLearningStore } from '../../stores/learning.js'
 import { useProfileStore } from '../../stores/profile.js'
 import { userPayload } from '../../utils/aiPayload.js'
 import { focusOn } from '../../utils/focus.js'
-import { duration, keepUnits, timeAgo } from '../../utils/format.js'
+import { duration, timeAgo } from '../../utils/format.js'
 import { rememberCover } from '../../utils/pageTransition.js'
 import { getCoursesForGap, getEstimatedGain, getGapAdvice, getHelpfulCourses, getPathInProgress, getPathMastery, getTopGaps, skillLevels } from '../../utils/skillAnalysis.js'
 
@@ -171,7 +172,7 @@ onMounted(() => requestAnimationFrame(() => { animated.value = true }))
         <AiWriting v-if="ai.status === 'writing'" :message="['AI 正在看你的分數、', '手上的課和時間']" />
         <template v-else-if="ai.text">
           <h3 class="text-[18px] leading-[1.4] text-ink">先做這件事</h3>
-          <p class="mt-2 text-[16px] leading-[1.8] text-body">{{ keepUnits(ai.text.first) }}</p>
+          <p class="mt-2 text-[16px] leading-[1.8] text-body"><LinkedText :text="ai.text.first" /></p>
         </template>
         <AiNote :ai="ai" basis="依你的能力分數、手上的課與每週時間；下面的建議也是" :class="ai.text && 'mt-3'" />
       </div>
@@ -184,7 +185,7 @@ onMounted(() => requestAnimationFrame(() => { animated.value = true }))
           </div>
           <SkillBar class="mt-3.5" :current="g.current" :target="g.target" :after="afterCourses(g)" :label="g.label" :color="domain.color" />
           <p class="mt-2 flex justify-between text-[14px] text-mute"><span>目前 {{ g.current }}</span><span>目標 {{ g.target }}</span></p>
-          <p class="mb-4 mt-3 text-[15px] leading-[1.65] text-body">{{ keepUnits(adviceFor(g)) }}</p>
+          <p class="mb-4 mt-3 text-[15px] leading-[1.65] text-body"><LinkedText :text="adviceFor(g)" /></p>
           <div class="mt-auto grid gap-2">
             <MiniCourse v-for="c in getHelpfulCourses(path, g.key, enrolled)" :key="c.id" :course="getCourse(c.id)" :to="{ name: 'coursePlayer', params: { id: c.id } }" :note="`進度 ${c.progress}%，完成後約 +${getEstimatedGain(c, path, g.key, g.base)} 分`" />
           </div>

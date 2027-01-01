@@ -30,9 +30,9 @@ describe('依環境變數決定開哪些功能', () => {
     expect(read({ SMTP_HOST: 'smtp.example.com', SMTP_PASS: 'two words' })).toMatchObject({ host: 'smtp.example.com', pass: 'two words' })
   })
 
-  it('AI 預設用兩個免費的模型，也可以自己指定；金鑰前後貼到的空白不算', () => {
+  it('AI 預設用三個免費的模型，也可以自己指定；金鑰前後貼到的空白不算', () => {
     const read = (more) => readConfig({ DATABASE_URL, GEMINI_API_KEY: ' key\n', ...more }).ai
-    expect(read()).toMatchObject({ apiKey: 'key', models: ['gemini-helium', 'gemini-3.5-flash-lite'] })
+    expect(read()).toMatchObject({ apiKey: 'key', models: ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.6-flash'] })
     expect(read({ AI_MODEL: 'gemini-4-hydrogen, gemma-4-31b-it,' }).models).toEqual(['gemini-4-hydrogen', 'gemma-4-31b-it'])
   })
 
