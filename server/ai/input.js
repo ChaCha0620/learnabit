@@ -8,6 +8,7 @@ import { getCourse } from '../../src/data/courses.js'
 import { careerGoals, careerScenarios, careerTechOptions } from '../../src/data/diagnosis/career.js'
 import { domains, getDomain } from '../../src/data/domains.js'
 import { pathSkills } from '../../src/data/skills.js'
+import { ancestorsOf } from '../../src/utils/fit.js'
 import { getPathDimensions } from '../../src/utils/skillAnalysis.js'
 
 const domain = z.enum(domains.map((d) => d.key))
@@ -58,9 +59,14 @@ const answers = z.tuple(quizQuestions.map((q) => {
   return q.type === 'multi' ? z.array(z.enum(values)).min(1).max(q.maxSelect).transform((list) => values.filter((v) => list.includes(v))) : z.enum(values)
 }))
 
+/* 學習路徑上的課：不重複，而且是這個領域的課，或其中某一門的先修 */
+function isPath({ key, courses }) {
+  const needed = ancestorsOf(courses)
+  return new Set(courses).size === courses.length && courses.every((id) => getDomain(getCourse(id).category).key === key || needed.has(id))
+}
+
 export const inputs = {
-  career: z.object({ answers, key: domain, level, hours, courses: z.array(courseId).max(6) })
-    .refine(({ key, courses }) => new Set(courses).size === courses.length && courses.every((id) => getDomain(getCourse(id).category).key === key)),
+  career: z.object({ answers, key: domain, level, hours, courses: z.array(courseId).max(6) }).refine(isPath),
   course: z.object({ id: courseId, user }).refine(({ user: { prefs: p } }) => p),
   gaps: z.object({ path: domain, hours, user })
 }

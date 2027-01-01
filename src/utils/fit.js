@@ -40,6 +40,17 @@ export const verdicts = [
 
 export const weeksFor = (hours, perWeek) => Math.max(1, Math.ceil(hours / perWeek))
 
+/** 一門接一門上，每一門落在第幾週，例如 ['第 1–2 週', '第 2–3 週']。各自寫「約幾週」會一直進位，加起來比總數還多 */
+export function weekSpans(list, perWeek) {
+  let used = 0
+  return list.map(({ hours }) => {
+    const from = Math.floor(used / perWeek) + 1
+    used += hours
+    const to = Math.max(from, weeksFor(used, perWeek))
+    return `第 ${from}${to > from ? `–${to}` : ''} 週`
+  })
+}
+
 export const hasPrefs = (prefs) => Boolean(prefs && (prefs.domains?.length || prefs.skills?.length || prefs.level != null))
 
 /**
@@ -68,13 +79,16 @@ export function mainSkills(course) {
   return impact.filter(([, n]) => n >= most / 2).sort((a, b) => b[1] - a[1]).map(([key, n]) => ({ id: `${path}.${key}`, key, impact: n }))
 }
 
-/** 對這門課來說的程度：主要的能力評過分就看分數，沒評過就看這個領域整體的程度 */
+/**
+ * 對這門課來說的程度：主要的能力評過分就看分數，沒評過就看這個領域整體的程度。
+ * 只看起點，不算站上的課加的分：上完 Python 不代表也會 Pandas。站上學過什麼由先修判斷。
+ */
 export function levelFor(course, { prefs, selfSkills = {}, dimensionsOf } = {}) {
   const { key: path } = getDomain(course.category)
   const skills = mainSkills(course)
   if (!dimensionsOf || !skills.some((s) => selfSkills[s.id] != null)) return levelIn(prefs, path)
-  const now = Object.fromEntries(dimensionsOf(path).map((d) => [d.key, d.current]))
-  return levelOfScore(skills.reduce((sum, s) => sum + s.impact * now[s.key], 0) / skills.reduce((sum, s) => sum + s.impact, 0))
+  const start = Object.fromEntries(dimensionsOf(path).map((d) => [d.key, d.base]))
+  return levelOfScore(skills.reduce((sum, s) => sum + s.impact * start[s.key], 0) / skills.reduce((sum, s) => sum + s.impact, 0))
 }
 
 /** 'frontendDev.javascript' → 能力名稱 */
@@ -284,13 +298,9 @@ function belowLevel(course, user) {
   return !user.prefs?.skills?.includes(`${path}.${main?.[0]}`)
 }
 
-/**
- * 依適配度挑出建議的模組：從最適合的開始，缺的先修一起帶進來，最後依學習順序排列。
- * 二選一的主題（例如 React 與 Vue）只取其中一個。這只是起點，使用者可以自由增減。
- */
-export function suggestModules(user, { domain = null, count = 3 } = {}) {
-  const { items } = rankByFit(courses.filter((c) => !domain || getDomain(c.category).key === domain), user)
-  const fitting = items.filter((i) => i.fit?.percent >= 40 && !chosenInstead(i.course, user))
+/* 從最適合的開始挑，缺的先修一起帶進來；二選一的主題（例如 React 與 Vue）只取其中一個 */
+function pickSet(list, user, count) {
+  const fitting = rankByFit(list, user).items.filter((i) => i.fit?.percent >= 40 && !chosenInstead(i.course, user))
   const suitable = fitting.filter((i) => !belowLevel(i.course, user))
   const picked = new Map()
   for (const { course, fit } of suitable.length ? suitable : fitting) {
@@ -303,6 +313,41 @@ export function suggestModules(user, { domain = null, count = 3 } = {}) {
     ;[...missing, course].forEach((c) => picked.set(c.id, c))
   }
   return inOrder([...picked.values()])
+}
+
+/* 上完這門課之後的使用者：先修算具備，能力分數也往上加 */
+const afterTaking = (course, user) => ({
+  ...user,
+  known: [...(user.known || []), course.id],
+  dimensionsOf: (path) => user.dimensionsOf(path).map((d) => {
+    const earned = Math.min(d.earned + (coursePathImpact[course.id]?.[path]?.[d.key] || 0), 100)
+    const current = Math.round(d.base + earned * (1 - d.base / 100))
+    return { ...d, earned, current, gap: Math.max(d.target - current, 0) }
+  })
+})
+
+/**
+ * 依適配度挑出建議的模組，依學習順序排列。
+ * 一次只決定第一門，當作上完了再看接下來該學什麼，才不會兩門課都在補同一項能力。
+ * 剩下的課都因為缺先修而放不下時多給一格：後端的 Node.js 要先學 JavaScript，新手的組合就是 4 門。
+ * 這只是起點，使用者可以自由增減。
+ */
+export function suggestModules(user, { domain = null, count = 3 } = {}) {
+  const list = courses.filter((c) => !domain || getDomain(c.category).key === domain)
+  const picked = []
+  let [now, room, spare] = [user, count, 1]
+  while (room) {
+    const [first] = pickSet(list, now, room)
+    if (first) {
+      picked.push(first)
+      now = afterTaking(first, now)
+      room--
+    } else if (spare) {
+      spare--
+      room++
+    } else break
+  }
+  return inOrder(picked)
 }
 
 /** 使用者的選課條件，用一小段文字表示；各領域程度不同時，程度跟著領域寫 */

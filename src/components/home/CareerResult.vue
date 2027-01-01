@@ -16,7 +16,7 @@ import { courses, levels } from '../../data/courses.js'
 import { getDomain } from '../../data/domains.js'
 import { useProfileStore } from '../../stores/profile.js'
 import { careerPayload } from '../../utils/aiPayload.js'
-import { inOrder, levelIn, suggestModules, userLevels, weeksFor } from '../../utils/fit.js'
+import { inOrder, levelIn, suggestModules, userLevels, weeksFor, weekSpans } from '../../utils/fit.js'
 import { focusOn } from '../../utils/focus.js'
 import { money } from '../../utils/format.js'
 import { calculateTotals, nextTier, tierOf } from '../../utils/pricing.js'
@@ -46,14 +46,17 @@ function suggest() {
   suggested.value = suggestModules(user.value, { domain: props.career.key, count: 3 }).map((c) => c.id)
   selected.value = new Set(suggested.value)
 }
-watch([() => props.career.key, level], suggest, { immediate: true })
+/* 做完程度測驗，整體程度沒變，也可能有幾項能力不一樣 */
+watch([() => props.career.key, level, () => profile.selfSkills], suggest, { immediate: true })
 
 /* 分數和路徑由規則決定；AI 把答案連起來說明原因，並寫下每一步的學習目標。沒開 AI 或沒寫成時就用規則的文字 */
 const ai = useAiText('career', () => careerPayload({ answers: props.answers, key: props.career.key, level: level.value, hours: hours.value, courses: suggested.value }), { auto: true, wanted: props.withAi })
 const words = computed(() => ai.text ?? props.career.personality)
 const goalOf = (course) => ai.text?.steps.find((s) => s.id === course.id)?.goal ?? `學完能${course.outcomes[0]}`
 
-const pool = computed(() => courses.filter((c) => c.category === domain.value.name && !isOwned(c.id)).map((c) => ({ ...c, fit: fit(c), on: selected.value.has(c.id) })))
+/* 這個領域的課，加上從別的領域一起選進來的先修；先修不是為了興趣學的，不用看適配度 */
+const isHere = (c) => c.category === domain.value.name
+const pool = computed(() => courses.filter((c) => !isOwned(c.id) && (isHere(c) || selected.value.has(c.id) || suggested.value.includes(c.id))).map((c) => ({ ...c, fit: isHere(c) ? fit(c) : null, on: selected.value.has(c.id) })))
 const mine = computed(() => inOrder(pool.value.filter((c) => c.on || suggested.value.includes(c.id))))
 const others = computed(() => levels.map((l) => ({
   ...l,
@@ -70,11 +73,12 @@ function toggle(id) {
 /* 還沒具備、也沒有一起選的先修 */
 const missingOf = (course) => prereqs(course).filter((p) => p.status === 'missing' && !selected.value.has(p.course.id)).map((p) => p.course)
 
-/* ── 路徑：照學習順序排好，算出每一步要幾週 ── */
+/* ── 路徑：照學習順序排好，算出每一步在第幾週 ── */
 const stepIcons = { 基礎: 'plant-duotone', 進階: 'stack-duotone', 實戰: 'wrench-duotone' }
 const plan = computed(() => mine.value.filter((c) => c.on))
 const totalHours = computed(() => plan.value.reduce((s, c) => s + c.hours, 0))
 const totalWeeks = computed(() => weeksFor(totalHours.value, hours.value))
+const weeks = computed(() => weekSpans(plan.value, hours.value))
 
 /* ── 價格 ── */
 const totals = computed(() => calculateTotals(plan.value.map((c) => c.priceValue)))
@@ -147,13 +151,13 @@ onMounted(() => setTimeout(() => { grown.value = true }, 400))
           <li v-for="(c, i) in plan" :key="c.id" class="stop">
             <span class="node" :class="!i && 'first'"><AppIcon :name="stepIcons[c.level]" /></span>
             <div class="min-w-0">
-              <p class="text-[14px] text-mute">第 {{ i + 1 }} 步・約 {{ weeksFor(c.hours, hours) }} 週</p>
+              <p class="text-[14px] text-mute">第 {{ i + 1 }} 步・{{ weeks[i] }}</p>
               <p class="mt-0.5 font-display text-[18px] leading-[1.4] text-ink">{{ c.title }}</p>
               <p class="mt-1 text-[14px] leading-[1.6] text-body"><LinkedText :text="goalOf(c)" /></p>
             </div>
           </li>
           <li key="work" class="stop">
-            <span class="node end"><AppIcon name="trophy-fill" /></span>
+            <span class="node goal"><AppIcon name="trophy-fill" /></span>
             <div class="min-w-0">
               <p class="text-[14px] text-mute">終點</p>
               <p class="mt-0.5 font-display text-[18px] leading-[1.4] text-ink">累積 {{ plan.length }} 件作品</p>
@@ -193,7 +197,7 @@ onMounted(() => setTimeout(() => { grown.value = true }, 400))
               <CourseArt :course="c" kind="thumb" class="h-[68px] w-[108px] shrink-0 rounded-[16px] transition-opacity max-sm:h-14 max-sm:w-[72px]" :class="!c.on && 'opacity-60'" />
               <div class="min-w-0 flex-1">
                 <router-link :to="{ name: 'courseDetail', params: { id: c.id } }" class="font-display text-[17px] leading-[1.4] text-ink underline-offset-4 hover:underline">{{ c.title }}</router-link>
-                <p class="mt-0.5 text-[14px] leading-[1.55] text-mute">{{ c.level }}・{{ c.hours }} 小時<span class="max-sm:hidden">・{{ c.instructor }}</span><span class="sm:hidden">・<b class="font-semibold text-ink">{{ c.price }}</b></span></p>
+                <p class="mt-0.5 text-[14px] leading-[1.55] text-mute"><template v-if="!isHere(c)">先修・</template>{{ c.level }}・{{ c.hours }} 小時<span class="max-sm:hidden">・{{ c.instructor }}</span><span class="sm:hidden">・<b class="font-semibold text-ink">{{ c.price }}</b></span></p>
               </div>
               <FitRing v-if="c.fit" :percent="c.fit.percent" :size="46" class="max-sm:!hidden" />
               <p class="w-[88px] shrink-0 pr-2 text-right font-display text-[17px] max-sm:hidden" :class="c.on ? 'text-ink' : 'text-mute'">{{ c.price }}</p>
@@ -250,12 +254,12 @@ onMounted(() => setTimeout(() => { grown.value = true }, 400))
 
 <style scoped>
 /* 一步一個點，點和點之間連起來；排不下就換行，手機改成直的 */
-.path { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); row-gap: 32px; }
+.path { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); row-gap: 32px; }
 .stop { position: relative; padding-right: 22px; }
 .stop::before { position: absolute; top: 23px; right: 0; left: 0; height: 6px; background: var(--d); content: ''; }
 .stop:last-child::before { right: auto; width: 24px; }
 .node { position: relative; display: grid; width: 52px; height: 52px; place-items: center; margin-bottom: 14px; border-radius: 99px; background: var(--d); box-shadow: 0 0 0 5px #fff; font-size: 24px; color: #fff; }
-.node.end { background: var(--color-sun); color: var(--color-ink); }
+.node.goal { background: var(--color-sun); color: var(--color-ink); }
 
 @media (max-width: 767px) {
   .path { grid-template-columns: 1fr; row-gap: 0; }

@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { courses, getCourse, levelRank } from '../src/data/courses.js'
 import { domains, getDomain } from '../src/data/domains.js'
-import { describePrefs, fitOf, inOrder, levelFor, levelIn, mainSkills, matchesKeyword, missingPrereqs, pathTo, prereqStatus, rankByFit, suggestModules } from '../src/utils/fit.js'
+import { pathSkills } from '../src/data/skills.js'
+import { ancestorsOf, describePrefs, fitOf, inOrder, levelFor, levelIn, mainSkills, matchesKeyword, missingPrereqs, pathTo, prereqStatus, rankByFit, suggestModules, weeksFor, weekSpans } from '../src/utils/fit.js'
 import { getPathDimensions } from '../src/utils/skillAnalysis.js'
 
 /* 組出一位使用者：選課條件＋已擁有的課 */
 function person(prefs, extra = {}) {
   const user = { prefs, ownedIds: [], known: [], selfSkills: {}, ...extra }
   return { ...user, dimensionsOf: (path) => getPathDimensions(path, [], user) }
+}
+/* 已經在站上學完幾門課，能力分數跟著加上去 */
+function graduate(ids, user) {
+  const done = { ...user, ownedIds: ids, completedIds: ids }
+  return { ...done, dimensionsOf: (path) => getPathDimensions(path, ids.map((id) => ({ id, progress: 100 })), done) }
 }
 const top = (user) => rankByFit(courses, user).items[0].course
 
@@ -149,14 +155,30 @@ describe('建議組合', () => {
       const list = suggestModules(user, { domain: key })
       expect(list.length).toBeGreaterThan(0)
       const ids = new Set(list.map((c) => c.id))
+      const needed = ancestorsOf(ids)
       list.forEach((c) => {
-        expect(getDomain(c.category).key).toBe(key)
+        expect(getDomain(c.category).key === key || needed.has(c.id)).toBe(true)
         missingPrereqs(c, user).forEach((m) => expect(ids.has(m.id)).toBe(true))
       })
       const either = getDomain(key).either || []
       expect(new Set(list.map((c) => c.topic).filter((t) => either.includes(t))).size).toBeLessThanOrEqual(1)
       expect(levelRank(list[0].level)).toBeLessThanOrEqual(levelRank(list.at(-1).level))
     }
+  })
+
+  const titles = (user, domain) => suggestModules(user, { domain }).map((c) => c.title)
+
+  it('先修在別的領域也會一起排進來：沒寫過程式的人學後端，要先會 JavaScript 才能學 Node.js', () => {
+    const path = ['JavaScript 核心', 'Node.js 後端入門', 'SQL 資料庫設計與查詢', 'RESTful API 設計']
+    const user = person({ domains: ['backendDev'], level: 0 })
+    expect(titles(user, 'backendDev')).toEqual(path)
+    expect(titles({ ...user, known: [2] }, 'backendDev')).toEqual(path.slice(1))
+  })
+
+  it('選好一門就當作上完了再看下一門，不會都在補同一項能力', () => {
+    const rated = (scores) => person({ domains: ['productStrategy'], level: null }, { selfSkills: Object.fromEntries(Object.entries(scores).map(([key, score]) => [`productStrategy.${key}`, score])) })
+    /* 前兩門已經補到數據與產品基礎，第三門換成還沒人教的敏捷 */
+    expect(titles(rated({ pmBasic: 0, marketResearch: 25, dataDecision: 50, agile: 0, growthHack: 0 }), 'productStrategy')).toEqual(['產品經理入門', '需求文件與 User Story', '敏捷與 Scrum'])
   })
 })
 
@@ -199,6 +221,15 @@ describe('程度', () => {
     expect(prereqStatus(getCourse(8), user).map((p) => p.status).slice(0, 2)).toEqual(['assumed', 'missing'])
   })
 
+  it('在站上學完的課只算那一門：上完 Python 不會被當成也會 Pandas', () => {
+    const zero = Object.fromEntries(pathSkills.dataScience.dimensions.map((d) => [`dataScience.${d.key}`, 0]))
+    const [python, pandas] = ['Python 入門', 'Pandas 資料處理'].map((title) => courses.find((c) => c.title === title))
+    const user = graduate([python.id], person({ domains: ['dataScience'], levels: { dataScience: 0 } }, { selfSkills: zero }))
+    const later = courses.find((c) => c.requires.includes(pandas.id))
+    expect(prereqStatus(later, user).find((p) => p.course.id === pandas.id).status).toBe('missing')
+    expect(textOf(pandas, user)).toBe('基礎程度剛好')
+  })
+
   it('先修都學完了，難一級的課也算程度剛好；只買還沒上完不算', () => {
     const prefs = { domains: ['frontendDev'], level: 0 }
     const next = getCourse(5)
@@ -207,6 +238,18 @@ describe('程度', () => {
     expect(textOf(next, done)).toBe('先修都學完了，剛好接著學')
     expect(fitOf(next, done).percent).toBeGreaterThanOrEqual(80)
   })
+})
+
+it('每一步在第幾週：從第 1 週開始，一步接一步，最後一步剛好是總週數', () => {
+  expect(weekSpans([{ hours: 8 }, { hours: 6 }, { hours: 5 }, { hours: 5 }], 5)).toEqual(['第 1–2 週', '第 2–3 週', '第 3–4 週', '第 4–5 週'])
+  expect(weekSpans([{ hours: 5 }, { hours: 2 }, { hours: 3 }], 5)).toEqual(['第 1 週', '第 2 週', '第 2 週'])
+  for (const { key } of domains) for (const perWeek of [1, 2.5, 3, 7.5, 20]) {
+    const list = suggestModules(person({ domains: [key], level: 0 }), { domain: key })
+    const spans = weekSpans(list, perWeek).map((text) => text.match(/\d+/g).map(Number))
+    expect(spans[0][0]).toBe(1)
+    spans.slice(1).forEach(([from], i) => expect(from - spans[i].at(-1)).toBeOneOf([0, 1]))
+    expect(spans.at(-1).at(-1)).toBe(weeksFor(list.reduce((sum, c) => sum + c.hours, 0), perWeek))
+  }
 })
 
 it('課程主要教的能力：加分最多的排第一，順便用到的不列', () => {

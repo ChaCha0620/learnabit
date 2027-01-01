@@ -297,6 +297,12 @@ describe('只收選項、編號與分數', () => {
     expect((await server.device('10.9.11.1').post('/ai/career', { ...quiz, ...patch })).status).toBe(400)
     expect(calls).toHaveLength(0)
   })
+
+  it('別的領域的課，是路徑上某一門的先修就接受：學後端要先會 JavaScript', () => {
+    const accepts = (...titles) => inputs.career.safeParse({ ...quiz, key: 'backendDev', courses: titles.map((t) => courses.find((c) => c.title === t).id) }).success
+    expect(accepts('JavaScript 核心', 'Node.js 後端入門')).toBe(true)
+    expect(accepts('JavaScript 核心', 'SQL 資料庫設計與查詢')).toBe(false)
+  })
 })
 
 describe('檢查 AI 寫的內容', () => {

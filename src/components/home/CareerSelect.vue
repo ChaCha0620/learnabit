@@ -3,17 +3,14 @@ import { computed, ref } from 'vue'
 import CatArt from '../common/CatArt.vue'
 import CountUp from '../common/CountUp.vue'
 import DomainIcon from '../common/DomainIcon.vue'
-import { AI_NOTICE, aiOn } from '../../composables/useAiText.js'
 import { getDomain } from '../../data/domains.js'
 
-/** 分析完成：先給最高的兩個方向，其他四個也看得到分數，決定權在使用者 */
+/** 分析完成：先給最高的兩個方向，其他四個也看得到分數，決定權在使用者。選好之後的按鈕在頁尾（SideHustleQuiz.vue） */
 const props = defineProps({
   careers: { type: Array, required: true },
   picked: { type: String, required: true }
 })
-/* 下一頁要不要請 AI 寫分析；送出答案之前先讓人決定 */
-const withAi = defineModel('withAi', { type: Boolean })
-const emit = defineEmits(['pick', 'explore'])
+const emit = defineEmits(['pick', 'restart'])
 
 const main = computed(() => props.careers.slice(0, 2))
 const others = computed(() => props.careers.slice(2))
@@ -23,16 +20,20 @@ const showOthers = ref(others.value.some((c) => c.key === props.picked))
 
 <template>
   <div>
-    <div class="grid justify-items-center text-center">
-      <CatArt pose="wow" burst class="pop w-[190px] md:w-[230px]" />
-      <p class="-mt-1 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[14px] font-semibold leading-none text-(--deep) shadow-sm"><AppIcon name="sparkle-fill" class="text-[16px]" />天賦基因已解鎖</p>
-      <h2 class="mt-4 text-[31px] leading-[1.3] text-ink md:text-[46px]">{{ current.personality.title }}</h2>
-      <p class="mt-1 text-[15px] text-(--deep)" lang="en">{{ current.personality.titleEn }}</p>
-      <p class="mt-3 max-w-[540px] text-pretty text-[16px] leading-[1.75] text-body">{{ current.personality.subtitle }}</p>
+    <!-- 貓和結果放同一排，筆電和手機不用捲就看得到下面的方向 -->
+    <div class="mx-auto flex max-w-[780px] items-center justify-center gap-4 sm:gap-10">
+      <CatArt pose="wow" burst class="pop w-[116px] shrink-0 max-[359px]:w-[88px] sm:w-[200px]" />
+      <div class="min-w-0">
+        <p class="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-[14px] font-semibold leading-none text-(--deep) shadow-sm sm:px-4"><AppIcon name="sparkle-fill" class="text-[16px]" />天賦基因已解鎖</p>
+        <h2 class="mt-3 text-[28px] leading-[1.3] text-ink max-[359px]:text-[24px] sm:mt-4 sm:text-[46px]">{{ current.personality.title }}</h2>
+        <p class="text-[14px] text-(--deep) sm:mt-1 sm:text-[15px]" lang="en">{{ current.personality.titleEn }}</p>
+        <p class="mt-3 text-pretty text-[16px] leading-[1.75] text-body max-sm:hidden">{{ current.personality.subtitle }}</p>
+      </div>
     </div>
+    <p class="mt-4 text-pretty text-[16px] leading-[1.7] text-body sm:hidden">{{ current.personality.subtitle }}</p>
 
     <div role="radiogroup" aria-label="選擇想深入的方向">
-      <div class="mt-9 grid gap-5 md:grid-cols-2">
+      <div class="mt-6 grid gap-5 sm:mt-8 md:grid-cols-2">
         <button v-for="path in main" :key="path.key" type="button" role="radio" :aria-checked="picked === path.key" class="group relative flex min-h-[290px] flex-col overflow-hidden rounded-[30px] p-6 text-left transition-[box-shadow,transform] duration-300 ease-(--ease-out) hover:-translate-y-1 md:p-8"
           :class="picked === path.key ? 'outline-[5px]! outline-(--d)! outline-solid! outline-offset-0!' : 'shadow-sm hover:shadow-lg'" :style="{ background: getDomain(path.key).theme.light, '--d': getDomain(path.key).color }" @click="emit('pick', path.key)">
           <span class="flex w-full items-center justify-between font-display text-[14px] leading-none">
@@ -41,25 +42,16 @@ const showOthers = ref(others.value.some((c) => c.key === props.picked))
           </span>
           <span class="mt-5 font-display text-[27px] leading-[1.3] text-ink">{{ path.title }}</span>
           <span class="text-[14px] text-body" lang="en">{{ path.titleEn }}</span>
-          <span class="mt-2.5 max-w-[235px] text-[15px] leading-[1.65] text-body">{{ path.desc }}</span>
+          <span class="mt-2.5 max-w-[235px] text-[15px] leading-[1.65] text-body md:max-lg:max-w-none">{{ path.desc }}</span>
           <span class="mt-auto flex items-baseline gap-1.5 pt-5 font-display text-ink"><span class="text-[58px] leading-none" :style="{ color: getDomain(path.key).theme.deep }"><CountUp :value="path.match" /></span><span class="text-[22px]">%</span><span class="ml-1 font-sans text-[15px] text-body">適配度</span></span>
-          <DomainIcon :domain="path.key" class="absolute -bottom-6 -right-6 size-[180px] transition-transform duration-500 ease-(--ease-spring) group-hover:-rotate-6 group-hover:scale-110 max-sm:size-[150px]" />
+          <DomainIcon :domain="path.key" class="absolute -bottom-6 -right-6 size-[180px] transition-transform duration-500 ease-(--ease-spring) group-hover:-rotate-6 group-hover:scale-110 max-lg:size-[150px]" />
         </button>
       </div>
 
-      <div class="mt-9 grid justify-items-center gap-4">
-        <label v-if="aiOn()" class="flex cursor-pointer items-start gap-3 text-[15px] leading-[1.6] text-ink">
-          <input v-model="withAi" type="checkbox" class="peer sr-only" />
-          <span class="grid size-6 shrink-0 place-items-center rounded-full bg-white text-[13px] text-white ring-2 ring-inset ring-line-strong transition-colors peer-checked:bg-(--c) peer-checked:ring-(--c) peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand"><AppIcon name="check" /></span>
-          <span>請 AI 依我的答案寫分析<span class="inline-block text-body">（{{ AI_NOTICE }}）</span></span>
-        </label>
-        <button type="button" class="btn btn-lg [--edge:var(--deep)] [--face:var(--c)] max-sm:w-full" @click="emit('explore')">探索此方向的課程<AppIcon name="arrow-right" /></button>
-      </div>
-
       <!-- 其他方向一樣可以選 -->
-      <div class="mt-3">
+      <div class="mt-5">
         <button v-if="!showOthers" type="button" class="dot-link mx-auto flex! text-(--deep)!" @click="showOthers = true">也看看其他 {{ others.length }} 個方向的適配度</button>
-        <div v-else class="mt-4 grid gap-3 sm:grid-cols-2">
+        <div v-else class="grid gap-3 sm:grid-cols-2">
           <button v-for="path in others" :key="path.key" type="button" role="radio" :aria-checked="picked === path.key" class="flex items-center gap-3 rounded-[22px] bg-white py-2 pl-3 pr-5 text-left transition-shadow" :class="picked === path.key ? 'outline-4! outline-(--d)! outline-solid! outline-offset-0!' : 'shadow-sm hover:shadow-md'" :style="{ '--d': getDomain(path.key).color }" @click="emit('pick', path.key)">
             <DomainIcon :domain="path.key" class="size-[64px]" />
             <span class="min-w-0 flex-1 font-display text-[17px] text-ink">{{ path.title }}</span>
@@ -68,6 +60,8 @@ const showOthers = ref(others.value.some((c) => c.key === props.picked))
         </div>
       </div>
     </div>
+
+    <button type="button" class="mx-auto mt-2 flex min-h-11 items-center gap-2 px-4 text-[15px] text-body underline-offset-4 hover:text-ink hover:underline" @click="emit('restart')"><AppIcon name="arrow-counter-clockwise" />重新測驗</button>
   </div>
 </template>
 

@@ -5,7 +5,7 @@ import CareerResult from './CareerResult.vue'
 import CareerSelect from './CareerSelect.vue'
 import QuizQuestion from './QuizQuestion.vue'
 import DotTrack from '../common/DotTrack.vue'
-import { aiOn } from '../../composables/useAiText.js'
+import { AI_NOTICE, aiOn } from '../../composables/useAiText.js'
 import { useCart } from '../../composables/useCart.js'
 import { useDialog } from '../../composables/useDialog.js'
 import { useToast } from '../../composables/useToast.js'
@@ -42,6 +42,7 @@ function save(extra = {}) {
 }
 
 const careers = computed(() => rankCareers(answers.value))
+/* 還沒點過哪張方向卡時，就是分數最高的那個 */
 const career = computed(() => careers.value.find((c) => c.key === picked.value) || careers.value[0])
 
 const question = computed(() => questions[index.value])
@@ -88,8 +89,8 @@ function next() {
     slide.value = 'slide-next'
     index.value++
   } else {
-    picked.value = careers.value[0].key
     view.value = 'select'
+    analyzedAt = Date.now()
   }
   toTop()
 }
@@ -101,7 +102,11 @@ function prev() {
 }
 
 /* 選定方向：結果直接變成選課條件，之後每門課的適配度都會用到 */
+let analyzedAt = 0
 function explore() {
+  /* 和「分析結果」在同一個位置：連點兩下的第二下不算，先看到結果再往下走 */
+  if (Date.now() - analyzedAt < 600) return
+  picked.value = career.value.key
   if (!profile.prefs?.domains?.includes(picked.value)) {
     profile.applyDiagnosis({ prefs: { ...prefsFromCareer(answers.value, picked.value), hours: profile.prefs?.hours }, assume: true })
   }
@@ -183,14 +188,14 @@ useDialog(root, leave, { inUrl: true })
             <QuizQuestion :key="index" :question="question" :answer="answers[index]" class="mx-auto w-full max-w-[1060px] px-4 py-5 md:px-10 md:py-8" @select="select" />
           </Transition>
         </div>
-        <CareerSelect v-else-if="view === 'select'" key="select" v-model:with-ai="withAi" :careers="careers" :picked="career.key" class="mx-auto w-full max-w-[980px] px-4 py-8 md:px-10" @pick="picked = $event" @explore="explore" />
+        <CareerSelect v-else-if="view === 'select'" key="select" :careers="careers" :picked="career.key" class="mx-auto w-full max-w-[980px] px-4 pb-6 pt-7 md:px-10 md:pt-8" @pick="picked = $event" @restart="restart" />
         <CareerResult v-else key="result" :career="career" :with-ai="withAi" :answers="answers" class="mx-auto w-full max-w-[1060px] px-4 py-6 md:px-10 md:py-10" @back="backTo('select')" @restart="restart" @close="emit('close')" />
       </Transition>
     </div>
 
-    <!-- ═══ 頁尾 ═══ -->
+    <!-- ═══ 頁尾：往前的按鈕從第一題到選方向都在右邊同一個位置 ═══ -->
     <footer v-if="view !== 'result'" class="relative z-10 shrink-0 bg-white shadow-[0_-2px_12px_-6px_rgb(16_35_61/0.16)]">
-      <div class="mx-auto flex w-full max-w-[1060px] items-center justify-between px-4 pb-2.5 pt-3.5 md:px-10">
+      <div class="mx-auto flex w-full max-w-[1060px] flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-4 pb-2.5 pt-3.5 md:px-10">
         <template v-if="view === 'quiz'">
           <button v-if="index" type="button" class="btn btn-ghost" @click="prev"><AppIcon name="arrow-left" />上一題</button>
           <button v-else type="button" class="btn btn-ghost" @click="leave"><AppIcon name="house-simple" />回首頁</button>
@@ -200,8 +205,14 @@ useDialog(root, leave, { inUrl: true })
           </button>
         </template>
         <template v-else>
-          <button type="button" class="btn btn-ghost" @click="backTo('quiz')"><AppIcon name="arrow-left" />返回測驗</button>
-          <button type="button" class="btn btn-ghost" @click="restart"><AppIcon name="arrow-counter-clockwise" />重新測驗</button>
+          <button type="button" aria-label="返回測驗" class="btn btn-ghost" @click="backTo('quiz')"><AppIcon name="arrow-left" /><span class="max-sm:hidden">返回測驗</span></button>
+          <!-- 答案要送給 AI 之前先讓人決定，所以一定和按鈕放在一起 -->
+          <label v-if="aiOn()" class="flex cursor-pointer items-start gap-2.5 text-[14px] leading-[1.6] text-ink max-lg:order-first max-lg:w-full lg:ml-auto lg:mr-2">
+            <input v-model="withAi" type="checkbox" class="peer sr-only" />
+            <span class="grid size-[22px] shrink-0 place-items-center rounded-full bg-white text-[12px] text-white ring-2 ring-inset ring-line-strong transition-colors peer-checked:bg-(--c) peer-checked:ring-(--c) peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand"><AppIcon name="check" /></span>
+            <span>請 AI 依我的答案寫分析<span class="inline-block text-body">（{{ AI_NOTICE }}）</span></span>
+          </label>
+          <button type="button" class="btn btn-lg [--edge:var(--deep)] [--face:var(--c)] max-sm:flex-1 max-sm:px-4!" @click="explore">探索此方向的課程<AppIcon name="arrow-right" /></button>
         </template>
       </div>
     </footer>
