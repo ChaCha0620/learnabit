@@ -1,7 +1,7 @@
 /** 能力分數、缺口與建議的計算（純函式）；enrolled 為 learning store 的 enrolledCourses */
-import { courses } from '../data/courses.js'
+import { courses, levelRank } from '../data/courses.js'
 import { coursePathImpact, pathSkills, pathTargets } from '../data/skills.js'
-import { ancestorsOf, baseScore, gapGains, rankByFit } from './fit.js'
+import { ancestorsOf, baseScore, chosenInstead, gapGains, levelFor, pathTo, rankByFit } from './fit.js'
 import { duration } from './format.js'
 
 const impactOf = (courseId, path) => coursePathImpact[courseId]?.[path] || {}
@@ -104,8 +104,22 @@ export function getCoursesForGap(path, { enrolled = [], user = {}, skillKey = nu
     .slice(0, count)
 }
 
+/**
+ * 要補這一項能力，接著上哪一門：在補得夠多的課裡，挑前面要先上的課最少的；一樣快就看誰補得多。
+ * 回傳 { course, gain, first }，first 是在它之前還要依序上的課。頁面上的建議和交給 AI 的事實都用它，說法才會一致
+ */
+export function getNextCourse(path, key, { enrolled = [], user = {} } = {}) {
+  const me = { dimensionsOf: (p) => getPathDimensions(p, enrolled, user), ...user, ownedIds: enrolled.map((c) => c.id) }
+  const list = getCoursesForGap(path, { enrolled, user, skillKey: key, count: Infinity })
+    .map(({ course, gain }) => ({ course, gain, first: pathTo(course, me) }))
+    /* 學 React 的人不用再學 Vue，先修裡有 Vue 的課也一樣；有經驗的人不用再上基礎課 */
+    .filter(({ course, first }) => ![course, ...first].some((c) => chosenInstead(c, me)) && levelFor(course, me) - levelRank(course.level) < 2)
+  const most = Math.max(...list.map((x) => x.gain))
+  return list.filter((x) => x.gain >= most / 2).sort((x, y) => x.first.length - y.first.length || y.gain - x.gain)[0]
+}
+
 /** 依學習狀態產生的缺口補強建議 */
-export function getGapAdvice(path, dimension, enrolled) {
+export function getGapAdvice(path, dimension, enrolled, user = {}) {
   const { key: subSkillKey, label: dimLabel, current, target, gap, base = 0 } = dimension
 
   const related = enrolled.filter((c) => {
@@ -134,7 +148,12 @@ export function getGapAdvice(path, dimension, enrolled) {
   notStarted.forEach((c) => { notStartedGain += getEstimatedGain(c, path, subSkillKey, base) })
 
   if (related.length === 0) {
-    return '還沒有相關課程，可以從建議的課開始。'
+    const next = getNextCourse(path, subSkillKey, { enrolled, user })
+    if (!next) return '站上的課對這一項的幫助不大了，直接在作品裡多用幾次會更快。'
+    const { course, gain, first } = next
+    return first.length
+      ? `先上「${first[0].title}」${first.length > 1 ? `等 ${first.length} 門` : ''}，再上「${course.title}」，約 +${gain} 分。`
+      : `從「${course.title}」開始，上完約 +${gain} 分。`
   }
 
   if (inProgress.length > 0 && completedBasics.length === 0) {

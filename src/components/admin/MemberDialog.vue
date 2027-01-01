@@ -28,7 +28,7 @@ const { busy, act } = useAct()
 const change = (key, on, message) => act(async () => {
   await admin.change(props.id, { [key]: on })
   return () => admin.change(props.id, { [key]: !on })
-}, message)
+}, message, props.id)
 
 const actions = computed(() => {
   const m = member.value

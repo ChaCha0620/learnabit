@@ -20,7 +20,7 @@ import { restoreFocus } from '../utils/focus.js'
 import { downloadFile, keepUnits } from '../utils/format.js'
 import { scrollWay } from '../utils/motion.js'
 import { checkMove, moveBlock, postponeBlock, sameSlot, slotId } from '../utils/planEdit.js'
-import { addDays, isoWeek, mondayOf, parseDateKey, toDateKey, weeksBetween } from '../utils/week.js'
+import { addDays, isoWeek, mondayOf, parseDateKey, toDateKey, weekRange, weeksBetween } from '../utils/week.js'
 
 /* 登入後的第一頁：這週有哪些課、下一步是什麼，並可以直接微調時段 */
 const route = useRoute()
@@ -55,7 +55,7 @@ const blocks = computed(() => blocksOf(week.value).map((b) => ({
 })))
 
 /* ── 標題區 ── */
-const weekLabel = computed(() => { const { year, week: n } = isoWeek(now); return `${year} 年 第 ${n} 週` })
+const weekLabel = (() => { const { year, week: n } = isoWeek(now); return [`${year} 年 第 ${n} 週`, weekRange(mondayOf(now))] })()
 const description = computed(() => {
   if (!plan.value) return unfinished.value.length ? '選好每週有空的時段，系統會把章節排進去。' : '先選一門想學的課，再把它排進每週的時間裡。'
   const titles = [...new Set(blocksOf(thisWeek.value).map((b) => b.title))]
@@ -173,7 +173,7 @@ function clearPlan() {
 
 <template>
   <div class="grid grid-cols-1 gap-6">
-    <ScheduleHero :week-label="weekLabel" :description="description" :stats="stats" :has-schedule="!!plan" :action="action" @plan="openDialog()" />
+    <ScheduleHero :week-label="weekLabel" :description="description" :stats="stats" :has-schedule="!!plan" :fresh="!learning.enrolledIds.length" :action="action" @plan="openDialog()" />
 
     <NextStepBar v-if="learning.enrolledIds.length" />
 

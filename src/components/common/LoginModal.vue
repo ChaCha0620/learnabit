@@ -9,13 +9,14 @@ import { enterDemo, signIn, signUp } from '../../stores/session.js'
 import { EMAIL_MAX, emailProblem, NAME_MAX, PASSWORD_MAX, PASSWORD_MIN } from '../../utils/accountRules.js'
 import { api } from '../../utils/api.js'
 import { features } from '../../utils/features.js'
+import { focusOn } from '../../utils/focus.js'
 
 const auth = useAuthStore()
 const { loginRequest, closeLogin } = useLogin()
 const { toast, dismissGroup } = useToast()
 dismissGroup('account') // 「登入已經過期」的提示：已經打開登入視窗了
 
-/* forgot 是忘記密碼：輸入 Email，寄出重設連結 */
+/* forgot 是忘記密碼：輸入 Email，寄出重設連結；沒開寄信功能時，說清楚還能怎麼做 */
 const mode = ref(loginRequest.value.mode)
 const isRegister = computed(() => mode.value === 'register')
 const isForgot = computed(() => mode.value === 'forgot')
@@ -73,6 +74,7 @@ async function submit() {
     if (isForgot.value) {
       await api('/auth/forgot', { method: 'POST', body: { email: form.email } })
       sentTo.value = form.email.trim()
+      toTitle()
     } else if (isRegister.value) {
       await signUp({ ...form })
       finish(`歡迎加入，${form.name.trim()}！`)
@@ -87,10 +89,16 @@ async function submit() {
   }
 }
 
+/* 按下去的按鈕會跟著換掉：焦點放到標題，鍵盤和螢幕閱讀器從這裡接著走 */
+async function toTitle() {
+  await nextTick()
+  focusOn(card.value?.el.querySelector('h2'))
+}
 function switchMode(next) {
   mode.value = next
   errors.value = {}
   sentTo.value = ''
+  toTitle()
 }
 
 const fields = computed(() => [
@@ -130,6 +138,12 @@ const action = computed(() => (isForgot.value ? '寄出重設連結' : isRegiste
         <button type="button" class="btn btn-ghost mt-3 w-full" @click="switchMode('login')">返回登入</button>
       </div>
 
+      <div v-else-if="isForgot && !features.mail">
+        <p class="text-[15px] leading-[1.7] text-body">這裡還沒有開寄信功能，沒辦法寄連結給你重設密碼。先試試你常用的其他密碼；真的想不起來，只能用另一個 Email 重新註冊，原本的學習紀錄帶不過去。</p>
+        <button type="button" class="btn btn-primary mt-6 w-full" @click="switchMode('login')">返回登入</button>
+        <button type="button" class="btn btn-ghost mt-3 w-full" @click="switchMode('register')">註冊新帳號</button>
+      </div>
+
       <template v-else>
         <p v-if="loginRequest.message && !isForgot" class="mb-4 rounded-[16px] bg-warn-soft px-4 py-3 text-[15px] leading-[1.6] text-ink">{{ loginRequest.message }}</p>
         <p v-if="isForgot" class="mb-4 text-[15px] leading-[1.6] text-body">輸入註冊時的 Email，我們會寄一個連結給你設定新密碼。</p>
@@ -138,7 +152,7 @@ const action = computed(() => (isForgot.value ? '寄出重設連結' : isRegiste
           <div v-for="f in fields" :key="f.key">
             <div class="flex items-baseline justify-between">
               <label :for="`login-${f.key}`" class="text-[14px] font-semibold text-ink">{{ f.label }}</label>
-              <button v-if="features.mail && f.key === 'password' && !isRegister" type="button" class="min-h-6 text-[14px] font-semibold text-brand underline-offset-4 hover:underline" @click="switchMode('forgot')">忘記密碼？</button>
+              <button v-if="features.accounts && f.key === 'password' && !isRegister" type="button" class="min-h-6 text-[14px] font-semibold text-brand underline-offset-4 hover:underline" @click="switchMode('forgot')">忘記密碼？</button>
               <span v-else-if="f.hint" :id="`login-${f.key}-hint`" class="text-[14px] text-mute">{{ f.hint }}</span>
             </div>
             <div class="relative mt-1.5">

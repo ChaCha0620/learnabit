@@ -11,6 +11,10 @@ export function mondayOf(date) {
   return addDays(d, -((d.getDay() + 6) % 7))
 }
 
+const short = (d) => `${d.getMonth() + 1}/${d.getDate()}`
+/** 從這個週一開始的一週：'12/28 – 1/3' */
+export const weekRange = (monday) => `${short(monday)} – ${short(addDays(monday, 6))}`
+
 /** 學習日：凌晨 4 點以前算前一天，熬夜上完的課才不會讓連續天數斷掉 */
 export const studyDay = (at) => new Date(new Date(at).getTime() - 4 * 3600000)
 

@@ -123,7 +123,7 @@ const hintAt = computed(() => {
       </ul>
       <div class="flex items-center gap-1 rounded-full bg-page p-1 max-md:w-full">
         <button type="button" class="nav" :disabled="week === 0" @click="$emit('go', week - 1)"><AppIcon name="caret-left" class="text-[13px]" />上週</button>
-        <button type="button" class="nav on" title="回到本週" @click="$emit('go', thisWeek)">{{ week === thisWeek ? '本週' : `第 ${week + 1} 週` }}</button>
+        <button type="button" class="nav on" title="回到本週" @click="$emit('go', thisWeek)">{{ week === thisWeek ? '本週' : `${days[0].month}/${days[0].day} – ${days[6].month}/${days[6].day}` }}</button>
         <button type="button" class="nav" :disabled="week >= weeks - 1" @click="$emit('go', week + 1)">下週<AppIcon name="caret-right" class="text-[13px]" /></button>
       </div>
     </div>
@@ -147,7 +147,7 @@ const hintAt = computed(() => {
         <div ref="body" class="relative">
           <template v-for="(r, i) in rows" :key="r.hour ?? `gap-${r.from}`">
             <div v-if="r.hour != null" class="grid grid-cols-[44px_repeat(7,1fr)] md:grid-cols-[56px_repeat(7,1fr)]" :style="{ height: r.height + 'px' }">
-              <span class="-mt-2 pr-2 text-right text-[12px] tabular-nums text-mute md:pr-3" :class="!i && 'mt-0!'">{{ clock(r.hour) }}</span>
+              <span class="-mt-2 pr-2 text-right text-[12px] tabular-nums text-mute md:pr-3" :class="[!i && 'mt-0!', !blocks.length && 'max-md:invisible']">{{ clock(r.hour) }}</span>
               <span v-for="d in days" :key="d.label" class="border-l border-t border-line/80" :class="d.isToday && 'bg-brand-soft/45'"></span>
             </div>
             <button v-else type="button" class="flex w-full items-center gap-2 border-t border-dashed border-line-strong bg-page pl-[66px] text-left text-[12px] text-mute transition-colors hover:bg-brand-soft hover:text-brand-deep max-md:pl-[52px]" :style="{ height: r.height + 'px' }" @click="open[partOf(r.to - 1)] = true"><AppIcon name="dots-three-vertical" />{{ clock(r.from) }}–{{ clock(r.to) }} 沒有排課</button>
@@ -171,7 +171,7 @@ const hintAt = computed(() => {
 </template>
 
 <style scoped>
-.nav { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 4px; min-height: 38px; border-radius: 99px; padding: 0 14px; font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--color-body); transition: background-color 0.15s, color 0.15s; }
+.nav { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 4px; min-height: 38px; border-radius: 99px; padding: 0 clamp(8px, 3.2vw, 14px); font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--color-body); transition: background-color 0.15s, color 0.15s; }
 .nav:hover:not(:disabled) { background: #fff; color: var(--color-ink); }
 .nav:disabled { cursor: not-allowed; color: var(--color-faint); }
 .nav.on { background: #fff; color: var(--color-ink); box-shadow: var(--shadow-sm); }

@@ -128,7 +128,7 @@ const startReply = (id) => speak(() => {
       </li>
     </TransitionGroup>
 
-    <p v-if="!filtered.length" class="py-6 text-center text-[15px] text-mute">{{ all.length ? '沒有符合的問題' : '還沒有討論，成為第一個發問的人' }}</p>
+    <p v-if="!filtered.length" class="py-6 text-center text-[15px] text-mute">{{ all.length ? '沒有符合的問題' : canAsk && !demoOnly ? '還沒有討論，成為第一個發問的人' : '還沒有討論' }}</p>
     <button v-if="visible.length < filtered.length" class="btn btn-ghost" @click="page++">顯示更多（還有 {{ filtered.length - visible.length }} 則）</button>
   </div>
 </template>

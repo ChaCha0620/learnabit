@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, isoWeek, mondayOf, parseDateKey, toDateKey, weeksBetween } from '../src/utils/week.js'
+import { addDays, isoWeek, mondayOf, parseDateKey, toDateKey, weekRange, weeksBetween } from '../src/utils/week.js'
 
 const key = (y, m, d) => toDateKey(mondayOf(new Date(y, m - 1, d, 23, 30)))
 
@@ -15,6 +15,11 @@ describe('week', () => {
     expect(isoWeek(new Date(2027, 0, 1))).toEqual({ year: 2026, week: 53 })
     expect(isoWeek(new Date(2024, 11, 30))).toEqual({ year: 2025, week: 1 })
     expect(isoWeek(new Date(2026, 2, 30))).toEqual({ year: 2026, week: 14 })
+  })
+
+  it('一週的日期範圍跨月、跨年都對', () => {
+    expect(weekRange(mondayOf(new Date(2027, 0, 1)))).toBe('12/28 – 1/3')
+    expect(weekRange(parseDateKey('2026-03-30'))).toBe('3/30 – 4/5')
   })
 
   it('計算相差週數，不受同一週內的星期影響', () => {

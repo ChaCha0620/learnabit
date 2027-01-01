@@ -96,8 +96,12 @@ describe('建議', () => {
     expect(getGapAdvice('frontendDev', { ...dimension, current: 65, gap: 5 }, list)).toContain('紮實實力')
   })
 
-  it('沒有相關課程時建議從基礎開始，有進行中課程時點名該課', () => {
-    expect(getGapAdvice('frontendDev', framework([]), [])).toContain('還沒有相關課程')
+  it('沒有相關課程時說出從哪一門開始，有進行中課程時點名該課', () => {
+    const user = { prefs: { domains: ['frontendDev'], level: 0 } }
+    const html = getPathDimensions('frontendDev', []).find((d) => d.key === 'htmlCss')
+    expect(getGapAdvice('frontendDev', html, [], user)).toBe('從「HTML/CSS 網頁切版」開始，上完約 +40 分。')
+    /* 要先會別的才能上：先修也說出來，不是推薦一門只沾到一點的 */
+    expect(getGapAdvice('frontendDev', framework([]), [], user)).toMatch(/^先上「JavaScript 核心」，再上「.+」，約 \+\d+ 分。$/)
     const list = [enrolled(5, 50)]
     expect(getGapAdvice('frontendDev', framework(list), list)).toContain('課程5')
   })

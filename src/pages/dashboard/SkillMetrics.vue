@@ -43,6 +43,8 @@ const gaps = computed(() => getTopGaps(dimensions.value))
 const inProgress = computed(() => getPathInProgress(path.value, enrolled.value))
 const suggested = computed(() => getCoursesForGap(path.value, { enrolled: enrolled.value, user: user.value }))
 const rating = ref(false)
+/* 這個領域還是一張白紙：先請他測一下，不用每一項都說一次該開始了 */
+const blank = computed(() => dimensions.value.every((d) => !d.current))
 
 const count = (status) => enrolled.value.filter((c) => c.status === status).length
 const kpis = computed(() => [
@@ -58,7 +60,7 @@ const afterCourses = (g) => Math.min(100, g.current + getHelpfulCourses(path.val
 
 /* 缺口由分數決定；學習建議先用規則寫的，想要更貼近自己的情況再請 AI 寫 */
 const ai = useAiText('gaps', () => ({ path: path.value, hours: profile.prefs?.hours || profile.weeklyGoal, user: userPayload(user.value, enrolled.value) }))
-const adviceFor = (g) => ai.text?.gaps.find((x) => x.key === g.key)?.advice ?? getGapAdvice(path.value, g, enrolled.value)
+const adviceFor = (g) => ai.text?.gaps.find((x) => x.key === g.key)?.advice ?? getGapAdvice(path.value, g, enrolled.value, user.value)
 const said = ref(null)
 async function advise() {
   ai.write()
@@ -115,8 +117,8 @@ onMounted(() => requestAnimationFrame(() => { animated.value = true }))
               <button type="button" class="btn btn-primary" @click="rating = false"><AppIcon name="check" />完成</button>
             </template>
             <template v-else>
-              <span class="mr-1 text-[15px] text-body max-lg:hidden">和實際程度不一樣？</span>
-              <button type="button" class="btn btn-light" @click="openLevelTest(path)">做程度測驗</button>
+              <span class="mr-1 text-[15px] text-body max-lg:hidden">{{ blank ? '已經會一點了？' : '和實際程度不一樣？' }}</span>
+              <button type="button" class="btn" :class="blank ? 'btn-primary' : 'btn-light'" @click="openLevelTest(path)">做程度測驗</button>
               <button type="button" class="btn btn-light" @click="rating = true">自己調整</button>
             </template>
           </div>
@@ -132,7 +134,7 @@ onMounted(() => requestAnimationFrame(() => { animated.value = true }))
             <li v-for="d in dimensions" :key="d.key">
               <p class="flex items-baseline justify-between gap-3 text-[15px]"><b class="font-semibold text-ink">{{ d.label }}<span class="ml-2 font-normal text-mute">{{ d.level.label }}</span></b><span class="shrink-0 text-mute"><b class="font-display text-[18px] font-normal text-ink">{{ d.current }}</b> / {{ d.target }}</span></p>
               <SkillBar class="mt-1.5" :current="animated ? d.current : 0" :target="d.target" :label="d.label" :color="domain.color" />
-              <p class="mt-1.5 flex items-center gap-1 text-[14px]" :class="d.gap ? 'text-mute' : 'font-semibold text-ok'"><AppIcon v-if="!d.gap" name="check-circle-fill" class="text-[16px]" />{{ statusOf(d) }}</p>
+              <p v-if="!blank" class="mt-1.5 flex items-center gap-1 text-[14px]" :class="d.gap ? 'text-mute' : 'font-semibold text-ok'"><AppIcon v-if="!d.gap" name="check-circle-fill" class="text-[16px]" />{{ statusOf(d) }}</p>
             </li>
           </ul>
         </div>

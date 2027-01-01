@@ -4,12 +4,12 @@
  * 頁面上已經有的分數不放進來，改成一句話說到什麼程度；給了分數，AI 就會照抄，不會去解釋。
  */
 import { careers, quizQuestions } from '../../src/data/careerQuiz.js'
-import { getCourse, levelRank } from '../../src/data/courses.js'
+import { getCourse } from '../../src/data/courses.js'
 import { getDomain } from '../../src/data/domains.js'
 import { rankCareers } from '../../src/utils/careerQuiz.js'
-import { chosenInstead, describePrefs, fitOf, levelFor, pathTo, prereqStatus, userLevels, weeksFor } from '../../src/utils/fit.js'
+import { describePrefs, fitOf, pathTo, prereqStatus, userLevels, weeksFor } from '../../src/utils/fit.js'
 import { duration, spaced } from '../../src/utils/format.js'
-import { getCoursesForGap, getEstimatedGain, getHelpfulCourses, getTopGaps } from '../../src/utils/skillAnalysis.js'
+import { getCoursesForGap, getEstimatedGain, getHelpfulCourses, getNextCourse, getTopGaps } from '../../src/utils/skillAnalysis.js'
 
 const lines = (list) => list.filter((line) => typeof line === 'string').join('\n')
 const all = (items, none = '沒有') => (items.length ? items.join('；') : none)
@@ -115,16 +115,6 @@ export function courseFacts({ id, user }) {
   ])
 }
 
-/** 要補這一項能力，接著上哪一門：在補得夠多的課裡，挑前面要先上的課最少的；一樣快就看誰補得多 */
-function nextCourse(path, { key }, user) {
-  const list = getCoursesForGap(path, { enrolled: user.enrolled, user, skillKey: key, count: Infinity })
-    .map(({ course, gains }) => ({ course, gain: gains.find((g) => g.id === `${path}.${key}`).gain, first: pathTo(course, user) }))
-    /* 學 React 的人不用再學 Vue，先修裡有 Vue 的課也一樣；有經驗的人不用再上基礎課 */
-    .filter(({ course, first }) => ![course, ...first].some((c) => chosenInstead(c, user)) && levelFor(course, user) - levelRank(course.level) < 2)
-  const most = Math.max(...list.map((x) => x.gain))
-  return list.filter((x) => x.gain >= most / 2).sort((x, y) => x.first.length - y.first.length || y.gain - x.gain)[0]
-}
-
 /** 一個領域裡差距最大的能力，以及怎麼補；全部達標時是 null */
 export function gapFacts({ path, hours, user }) {
   const dimensions = user.dimensionsOf(path)
@@ -137,7 +127,7 @@ export function gapFacts({ path, hours, user }) {
   const helpful = new Map(gaps.map((g) => [g.key, getHelpfulCourses(path, g.key, enrolled)]))
   const active = [...new Set([...helpful.values()].flat())]
   const waysTo = (g) => {
-    const next = nextCourse(path, g, user), much = next && covers(next.gain, g.gap)
+    const next = getNextCourse(path, g.key, { enrolled, user }), much = next && covers(next.gain, g.gap)
     return [
       ...helpful.get(g.key).map((c) => `正在上的「${c.title}」${covers(getEstimatedGain(c, path, g.key, g.base), g.gap)}`),
       next ? [`${much === LITTLE ? '沒有專門補這一項的課，比較接近' : '最適合接著上'}的是${next.course.level}課「${next.course.title}」，${much}`, before(next.course, user)].filter(Boolean).join('，')

@@ -17,8 +17,8 @@ const kinds = [
 const list = useAdminList(({ show, q, page, text }) => admin.posts({ show, q, page, who: text('who') }), kinds)
 
 const { busy, act } = useAct()
-const remove = (post) => act(() => admin.remove(post), `${postKinds[post.kind]}已刪除`)
-const restore = (post) => act(() => admin.restore(post), '已復原')
+const remove = (post) => act(() => admin.remove(post), `${postKinds[post.kind]}已刪除`, post.id)
+const restore = (post) => act(() => admin.restore(post), '已復原', post.id)
 
 /* 從會員那邊過來，只看一個人的留言 */
 const who = computed(() => list.text('who'))

@@ -15,13 +15,15 @@ const KEY = Symbol('admin')
 export const provideAdmin = (admin) => provide(KEY, admin)
 export const useAdmin = () => inject(KEY)
 
-/** 做一件事並告訴使用者；work 回傳復原的方法時，提示上會有「復原」 */
+/** 做一件事並告訴使用者；work 回傳復原用的函式時，提示上會有「復原」。about 是對誰做的，同一個對象只留最新的提示 */
 export function useAct() {
   const { busy, run } = useBusy()
   const { toast } = useToast()
-  async function act(work, message) {
+  async function act(work, message, about) {
     let undo
-    if (await run(async () => { undo = await work() })) toast(message, undo && { action: '復原', onAction: () => act(undo, '已復原') })
+    if (!(await run(async () => { undo = await work() }))) return
+    /* 復原本身會回傳後端的資料，不是再一個復原 */
+    toast(message, { group: about, ...(typeof undo === 'function' && { action: '復原', onAction: () => act(undo, '已復原', about) }) })
   }
   return { busy, act }
 }
