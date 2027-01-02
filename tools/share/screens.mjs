@@ -65,7 +65,7 @@ await Promise.all([
     await page.waitForTimeout(1500)
     await snap('fit', 312, 234, 1096)
     await open('/dashboard/skills')
-    await snap('skills', 306, 196, 1108)
+    await snap('skills', 306, 203, 1108)
   }),
   visit({}, async ({ page, open, scroll, snap }) => {
     await open('/search')
@@ -73,7 +73,7 @@ await Promise.all([
     await page.getByRole('link', { name: /動態設計與微互動/ }).first().click()
     await page.waitForTimeout(1500)
     await scroll(553)
-    await snap('course', 15, 84, 1170)
+    await snap('course', 15, 91, 1170)
     await open('/dashboard/schedule')
     await scroll(700)
     await snap('schedule', 296, 98, 888)
