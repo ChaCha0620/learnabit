@@ -1,3 +1,5 @@
+<img src="docs/images/banner.jpg" alt="學易點：找出你下一步該學什麼。三個站在圓台上的角色，分別是還沒有方向、已經有目標、已經在學了的人" width="100%">
+
 # 學易點 Learnabit
 
 不是給你更多課，而是幫你走對學習之路。學易點是為資訊與設計人才打造的學習導航平台：先找到方向，再依興趣、能力缺口或適配度，自由挑選基礎、進階、實戰課程。
@@ -11,6 +13,25 @@
 這是一個 Side Project，課程、講師與使用者都是示範資料，也不會真的扣款。
 
 前端、後端與 AI 都在這個儲存庫。接上資料庫，就有註冊登入、跨裝置同步和共用的討論區；再接上 AI，會用白話說明為什麼這樣推薦，並寫出學習建議。靜態展示版放在 GitHub Pages，沒有後端：其他功能照常使用，資料只存在你的瀏覽器。
+
+<img src="docs/images/demo.gif" alt="操作動畫：在首頁選自己的階段、依適配度挑課、看課程適不適合、拖曳課表換時間、看能力指標" width="100%">
+
+## 畫面
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/quiz.webp" alt="測驗結果：六個方向的適配度"><br><b>測出方向</b>　六個方向用同一套規則計分，一起比較</td>
+    <td width="50%"><img src="docs/images/ai.webp" alt="AI 寫的性向分析與發展建議，旁邊是四項能力的分數"><br><b>AI 說明</b>　分數由規則算，AI 把原因和怎麼開始講清楚</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/fit.webp" alt="課程依適配度排列，每張卡片寫明適合誰、先修、講師與時間"><br><b>自己挑課</b>　83 門課依適配度排列，適合誰、要先會什麼都寫明</td>
+    <td><img src="docs/images/course.webp" alt="課程頁：適配度的每一項理由、適合什麼樣的人、上課資訊"><br><b>看適不適合</b>　每一項理由都列出來，也告訴你什麼情況該換一門</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/schedule.webp" alt="一週的課表，兩門課排在晚上和週六早上"><br><b>排進課表</b>　章節自動排進有空的時段，拖曳就能換時間</td>
+    <td><img src="docs/images/skills.webp" alt="能力雷達圖與長條圖，比較目前和目標的分數"><br><b>看見成長</b>　比較目前和目標，知道下一個要補什麼</td>
+  </tr>
+</table>
 
 ## 功能
 
@@ -42,6 +63,7 @@
 - [課程封面](tools/covers/README.md)：照片與排版怎麼做、怎麼新增一張
 - [3D 算圖](tools/render3d/README.md)：首頁角色與獎章怎麼做出來
 - [迷因貓](tools/cats/README.md)：24 種貓怎麼挑、怎麼做
+- [分享圖與說明頁的畫面](tools/share/README.md)：貼到 LINE 出現的預覽圖、這一頁的圖與動畫怎麼做
 - [使用者旅程](docs/使用者旅程.md)：兩位人物誌與九條路線，以及哪些功能是示範
 
 ## 開始使用
@@ -104,7 +126,8 @@ src/
 server/           後端：帳號（auth/）、AI 說明（ai/）、資料庫（db/）、同步、討論區、管理後台
 api/              Vercel 的進入點，只有一行，內容都在 server/
 tests/            測試；後端的在 server/
-tools/            產生素材的程式：課程封面（covers/）、3D 圖（render3d/）、圖示（icons/）、標題字型（fonts/）
+tools/            產生素材的程式：課程封面（covers/）、3D 圖（render3d/）、圖示（icons/）、標題字型（fonts/）、
+                  分享圖與說明頁的畫面（share/）
 ```
 
 進度、連續天數與能力分數都不另外儲存，一律由「已購課程」與「章節完成時間」推算，因此各頁數字一致。
