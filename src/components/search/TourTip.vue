@@ -1,4 +1,6 @@
 <script setup>
+import { scrollWay } from '../../utils/motion.js'
+
 /* 診斷導覽的提示泡泡；位置由外層的 class 決定，箭頭方向用 arrow 指定 */
 defineProps({
   show: { type: Boolean, default: false },
@@ -7,11 +9,14 @@ defineProps({
   hasNext: { type: Boolean, default: false }
 })
 const emit = defineEmits(['next', 'end'])
+
+/* 指著的內容比較高時，泡泡在手機和矮的筆電會掉到畫面外；捲到整個看得見，才找得到按鈕 */
+const bringIn = (el) => el.scrollIntoView({ block: 'nearest', behavior: scrollWay() })
 </script>
 
 <template>
-  <Transition enter-active-class="transition duration-400 ease-(--ease-out)" enter-from-class="opacity-0" leave-active-class="transition duration-150 ease-in" leave-to-class="opacity-0">
-    <div v-if="show" class="z-50 w-[min(420px,calc(100vw-32px))]" role="status">
+  <Transition appear enter-active-class="transition duration-400 ease-(--ease-out)" enter-from-class="opacity-0" leave-active-class="transition duration-150 ease-in" leave-to-class="opacity-0" @after-enter="bringIn">
+    <div v-if="show" class="z-50 w-[min(420px,calc(100vw-32px))] scroll-mb-5" role="status">
       <div class="bounce relative rounded-[22px] bg-ink p-5 text-white shadow-xl">
         <span aria-hidden="true" class="absolute left-1/2 size-4 -translate-x-1/2 rotate-45 rounded-[4px] bg-ink" :class="arrow === 'up' ? '-top-1.5' : '-bottom-1.5'"></span>
         <div class="flex items-center gap-1.5" aria-hidden="true"><span v-for="n in 4" :key="n" class="h-2 rounded-full transition-all duration-300" :class="n === step ? 'w-6 bg-sun' : n < step ? 'w-2 bg-sun' : 'w-2 bg-white/25'"></span></div>
