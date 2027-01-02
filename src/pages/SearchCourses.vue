@@ -131,13 +131,14 @@ onBeforeUnmount(endTour)
     <!-- 引導步驟遮罩 -->
     <div v-if="isTourActive && !quizOpen" class="pointer-events-none fixed inset-0 z-[31] bg-black/30"></div>
 
-    <div :class="['relative', isTourStep(1) ? 'z-[45]' : 'z-30']">
+    <!-- 搜尋建議或選單打開時，蓋過導覽；第 1 步的泡泡就在它們的位置，先讓開 -->
+    <div :class="['peer relative has-aria-expanded:z-[60]', isTourStep(1) ? 'z-[45]' : 'z-30']">
       <Header :keyword="keyword" @search="search" />
     </div>
 
-    <TourTip :show="isTourStep(1) && !enough" :step="1" arrow="up" class="fixed left-1/2 top-[84px] -translate-x-1/2" @end="endTour">
+    <TourTip :show="isTourStep(1) && !enough" :step="1" arrow="up" class="fixed left-1/2 top-[84px] -translate-x-1/2 transition-opacity peer-has-aria-expanded:pointer-events-none peer-has-aria-expanded:opacity-0" @end="endTour">
       <template v-if="keyword">「{{ keyword }}」的課程太少，不需要診斷。換一個主題試試，例如 <b class="text-sky">React</b> 或 <b class="text-sky">品牌</b></template>
-      <template v-else>在上方搜尋列輸入想學的主題，例如 <b class="text-sky">React</b>、<b class="text-sky">品牌</b> 或 <b class="text-sky">css</b>，再按 Enter 或放大鏡</template>
+      <template v-else>在上方搜尋列輸入想學的主題，例如 <b class="text-sky">React</b>、<b class="text-sky">品牌</b> 或 <b class="text-sky">css</b>，再按 Enter 或右邊的箭頭</template>
     </TourTip>
 
     <SidebarLayout label="篩選" class="transition-[transform,opacity] duration-700 ease-(--ease-out)" :class="!ready && 'translate-y-6 opacity-0'">

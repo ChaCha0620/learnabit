@@ -39,13 +39,19 @@ async function handleLogout() {
   open.value = false
 }
 
+/* 選單開著時，Esc 只關選單，不把外面的導覽一起關掉 */
+function onEsc(e) {
+  if (open.value) e.stopPropagation()
+  open.value = false
+}
+
 function onFocusOut(e) {
   if (!e.currentTarget.contains(e.relatedTarget)) open.value = false
 }
 </script>
 
 <template>
-  <div class="relative" :class="!isLoggedIn && 'lg:hidden'" @focusout="onFocusOut" @keydown.esc="open = false">
+  <div class="relative" :class="!isLoggedIn && 'lg:hidden'" @focusout="onFocusOut" @keydown.esc="onEsc">
     <button :aria-expanded="open" :aria-label="isLoggedIn ? `${userName} 的選單` : '選單'"
       class="flex min-h-11 items-center gap-2 rounded-full p-1 transition-colors duration-200 hover:bg-sunken" :class="isLoggedIn && 'md:pr-3'" @click="open = !open">
       <template v-if="isLoggedIn">

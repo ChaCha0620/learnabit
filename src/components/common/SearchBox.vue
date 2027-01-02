@@ -50,6 +50,12 @@ function move(step) {
   if (n) active.value = (active.value + step + n + (active.value < 0 && step < 0 ? 1 : 0)) % n
 }
 
+/* 建議開著時，Esc 只收起建議，不把外面的導覽一起關掉 */
+function onEsc(e) {
+  if (suggestions.value.length) e.stopPropagation()
+  focused.value = false
+}
+
 function onFocusOut(e) {
   if (!e.currentTarget.contains(e.relatedTarget)) focused.value = false
 }
@@ -63,7 +69,7 @@ function onFocusOut(e) {
         :aria-expanded="suggestions.length > 0" aria-controls="search-suggestions" autocomplete="off" enterkeyhint="search"
         class="h-full min-w-0 flex-1 border-none bg-transparent text-[16px] text-ellipsis text-ink !outline-none placeholder:text-mute md:text-[15px]"
         @focus="focused = true" @input="focused = true" @keydown.enter="submit" @keydown.down.prevent="move(1)"
-        @keydown.up.prevent="move(-1)" @keydown.esc="focused = false" />
+        @keydown.up.prevent="move(-1)" @keydown.esc="onEsc" />
       <button type="button" aria-label="搜尋" class="mr-1 grid h-8 w-9 shrink-0 place-items-center rounded-[11px] text-[15px] transition-colors"
         :class="text.trim() ? 'bg-brand text-white hover:bg-brand-deep' : 'text-faint'" @click="submit"><AppIcon name="arrow-right" /></button>
     </div>
