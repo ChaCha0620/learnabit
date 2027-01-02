@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<title>分享預覽圖與 GitHub 首圖</title>
+<link rel="stylesheet" href="../../src/assets/fonts/display.css">
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  body { font-family: 'XYD Display'; color: #10233d; -webkit-font-smoothing: antialiased }
+  section { position: relative; width: 1200px; overflow: hidden; background: #f6f8fc }
+  section > * { position: absolute }
+  img { display: block }
+  .brand { display: flex; align-items: center; gap: 12px; font-size: 38px; line-height: 1 }
+  .brand img { height: 64px }
+  b { color: #3672b5; font-weight: 400 }
+  h1 { font-weight: 400; letter-spacing: -.01em; line-height: 1.16; white-space: nowrap }
+  .circle { border-radius: 50%; background: #cfe1f7 }
+
+  /* 貼到 LINE、社群時的預覽圖。有的聊天室只取中間的正方形，所以貓和藍點放在中間 */
+  #card { height: 630px }
+  #card .circle { left: 655px; top: 70px; width: 660px; height: 660px }
+  #card .brand { left: 76px; top: 60px }
+  #card h1 { left: 74px; top: 168px; font-size: 104px }
+  #card p { left: 78px; top: 450px; font-size: 30px; line-height: 1.5; color: #3f4f68 }
+  #card .shade { left: 706px; top: 580px; width: 360px; height: 34px; border-radius: 50%; background: radial-gradient(closest-side, rgb(16 38 63 / .3), transparent) }
+  #card .cat { left: 530px; top: 76px; width: 540px }
+  /* 藍點是標題的句點，被貓夾走了 */
+  #card .ball { left: 529px; top: 280px; width: 67px }
+
+  /* GitHub 說明頁最上面的圖：首頁的三個階段 */
+  #banner { height: 620px }
+  #banner .circle { left: 290px; top: 204px; width: 620px; height: 620px }
+  #banner .brand { left: 0; right: 0; top: 28px; justify-content: center }
+  #banner h1 { left: 0; right: 0; top: 100px; font-size: 80px; text-align: center }
+  #banner .side { top: 172px; width: 470px }
+  #banner .front { left: 290px; top: 48px; width: 620px }
+</style>
+
+<section id="card">
+  <div class="circle"></div>
+  <div class="brand"><img src="../../public/image.png" alt=""><span>學易點<b>.</b></span></div>
+  <h1>找出你下一步<br><b>該學什麼</b></h1>
+  <p>不是給你更多課，<br>而是幫你走對學習之路</p>
+  <div class="shade"></div>
+  <img class="ball" src="../../public/art/k-dot-ball.webp" alt="">
+  <img class="cat" src="../../public/art/k-dot.webp" alt="">
+</section>
+
+<section id="banner">
+  <div class="circle"></div>
+  <div class="brand"><img src="../../public/image.png" alt=""><span>學易點<b>.</b></span></div>
+  <h1>找出你下一步<b>該學什麼</b></h1>
+  <img class="side" style="left: 40px" src="../../public/hero/explore-base.webp" alt=""><img class="side" style="left: 40px" src="../../public/hero/explore-f1.webp" alt=""><img class="side" style="left: 40px" src="../../public/hero/explore-f2.webp" alt="">
+  <img class="side" style="left: 690px" src="../../public/hero/progress-base.webp" alt=""><img class="side" style="left: 690px" src="../../public/hero/progress-f1.webp" alt=""><img class="side" style="left: 690px" src="../../public/hero/progress-f2.webp" alt="">
+  <img class="front" src="../../public/hero/search-base.webp" alt=""><img class="front" src="../../public/hero/search-f1.webp" alt=""><img class="front" src="../../public/hero/search-f2.webp" alt="">
+</section>
+</html>

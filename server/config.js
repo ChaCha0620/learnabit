@@ -2,8 +2,8 @@ import { featuresOf } from './features.js'
 
 const number = (value, fallback) => (Number(value) > 0 ? Number(value) : fallback)
 
-/* 信裡的連結一定要指向自己的網站，不能相信請求帶來的 Host */
-function siteUrl(env) {
+/** 網站自己的網址，重設密碼的信和分享預覽都用它。信裡的連結一定要指向自己的網站，不能相信請求帶來的 Host */
+export function siteUrl(env) {
   const vercel = env.VERCEL_ENV === 'production' ? env.VERCEL_PROJECT_PRODUCTION_URL : env.VERCEL_URL
   return (env.SITE_URL || (vercel ? `https://${vercel}` : '')).replace(/\/+$/, '')
 }

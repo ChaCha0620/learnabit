@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from "vite";
 import vue from "@vitejs/plugin-vue";
 import tailwindcss from "@tailwindcss/vite"; // ← 加入這行
+import { siteUrl } from "./server/config.js";
 import { devServer, DEV_FEATURES } from "./server/dev.js";
 import { featuresOf } from "./server/features.js";
 
@@ -21,6 +22,8 @@ export default defineConfig(({ command, mode, isPreview }) => {
     ],
     define: {
       __FEATURES__: JSON.stringify(withBackend ? DEV_FEATURES(env) : featuresOf(env)),
+      // index.html 的 %SITE_URL%
+      "import.meta.env.SITE_URL": JSON.stringify(siteUrl(env)),
     },
   };
 });
